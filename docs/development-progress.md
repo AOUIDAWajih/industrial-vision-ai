@@ -65,7 +65,7 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
 - ✅ Anomalous regions: contours, boxes, areas in original pixels. The pixel threshold is the
   lower decision threshold, so an accepted image never shows a region.
 - ✅ Millimetre conversion module, calibrated on a defect-free reference part (estimates only).
-  Unit-tested; the pipeline does not call it yet (phase 5).
+  Unit-tested; used by the API since phase 5.
 - ✅ Complete pipeline `ml/anomaly/pipeline.py`, ready to be called by the API; parameters
   recorded in the manifest and checked at load time.
 - ✅ Bug found and fixed: the ONNX artifact accepted a validation defect whose score is exactly
@@ -79,10 +79,24 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
 - ➡️ Known limits: exposure and sharpness are not checked; millimetres cannot be validated on
   MVTec AD.
 
-## Phase 5 - Backend API + database (merged with phase 7) ⏳
+## Phase 5 - Backend API + database (merged with phase 7) ✅
 
-PostgreSQL, SQLAlchemy and Alembic arrive with the inspection endpoints, since history and
-reports need persistence.
+- ✅ Inspection endpoints: analyse, history with filters, details, views, delete, PDF report
+  (`docs/api.md`).
+- ✅ The API runs the evaluated code: 56 / 56 validation images give the published decision,
+  regions and areas over HTTP (`ml/scripts/check_api.py`).
+- ✅ PostgreSQL with SQLAlchemy and one Alembic migration; settings, calibration and model version
+  copied into each inspection.
+- ✅ Quality rules (tolerances) and calibration from a reference part (`docs/calibration.md`).
+- ✅ Private workspaces by random key, no account; unsupported photos not stored, metadata
+  removed, retention of 30 days.
+- ✅ Production image measured at 0.1 CPU / 512 MB: 8-9 s per complete request, 200-250 MB, cold
+  start about one minute. Three faults found by these measurements and fixed (memory with large
+  photos, memory allocator, database connections under simultaneous uploads).
+- ✅ Tests: backend 95 (pytest, real PostgreSQL), ML 79.
+- ➡️ Moved to phase 6: statistics for the dashboard. Moved to phase 9: object storage, request
+  rate limit, measurements on the real host.
+- ➡️ Deviations from the initial specification are listed in `docs/architecture.md`, section 4.
 
 ## Phase 6 - Frontend ⏳
 
@@ -128,3 +142,12 @@ Tests are written alongside each phase; this phase adds end-to-end Playwright co
   manifest; **the two weight files (41 MB) are not
   uploaded yet** (they need a login on the development machine or a browser upload).
 - Open questions: cloud database and object storage provider (phase 5/9).
+
+### 2026-12-28 - Phase 5
+
+- API, database, quality rules, calibration and PDF written and tested, then checked with the real
+  model on the validation images. The test split was not used.
+- Load tests on the production image changed the design: photos are reduced to 1600 px while being
+  decoded, and connections are released before the response is sent.
+- Open questions: cloud database and object storage provider (phase 9); upload of the two weight
+  files to the private model repository.

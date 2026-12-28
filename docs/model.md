@@ -406,8 +406,8 @@ to 256 map pixels removed none of the 4 false regions, and one real region from 
 When a suspicious image has no region, the pipeline returns the map's highest point, flagged as
 not localised, and no box.
 
-**Millimetres** ([`calibration.py`](../ml/anomaly/calibration.py)). Optional, not called by
-the pipeline yet. The scale comes
+**Millimetres** ([`calibration.py`](../ml/anomaly/calibration.py)). Optional, applied by the API
+after the pipeline ([calibration.md](calibration.md)). The scale comes
 from a defect-free reference part of known diameter photographed with the same set-up, never
 from the inspected part: a bent tab enlarges the enclosing circle by up to 10 %. Values are
 estimates; MVTec AD has no physical dimension, so their accuracy cannot be validated here.
@@ -492,14 +492,17 @@ show how much this shared machine varies between sessions. What can be concluded
 steps are small next to that variation, and latency stays in the range accepted for the
 free tier. Process memory: 205 to 221 MB.
 
-## 11. Next steps
+## 11. In the API, and next steps
 
-1. Phase 5: API integration; end-to-end latency and RAM measured on the real host. The
-   latency accepted for the free tier (section 9) assumes a single thread everywhere, as
-   in the benchmark: ONNX Runtime `intra_op_num_threads=1`, `OPENBLAS_NUM_THREADS=1` set
-   in the API image environment (it must be set before NumPy is imported),
-   `cv2.setNumThreads(1)`, and one uvicorn worker. Under a 0.1 CPU quota, more threads
-   only add throttling; a second worker would roughly double the ~200 MB footprint.
-2. Phase 9: deliver the model artifact (41 MB, gitignored like all fitted models) to the
-   host without committing it. A private Hugging Face repository exists for this;
-   the weight files are not uploaded there yet.
+The API runs this pipeline unchanged (phase 5). On the 56 validation images sent over HTTP, it
+gives the published decisions, regions and areas, with scores within 5e-06
+([`check_api.py`](../ml/scripts/check_api.py)). One thread is used everywhere, as in section 9:
+under a 0.1 CPU quota, more threads only add throttling. Request times and memory are in
+[api.md](api.md).
+
+Photos larger than 1600 px are reduced before the pipeline. The published figures come from 700 px
+images, which are not affected; no metric was measured on larger photos.
+
+Remaining, in phase 9: deliver the model artifact (41 MB, gitignored like all fitted models) to
+the host without committing it, and measure on the real host. A private Hugging Face repository
+exists for the artifact; the weight files are not uploaded there yet.

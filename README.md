@@ -4,10 +4,9 @@ AI-powered visual quality inspection of industrial parts. Upload a photo of a me
 the system localises surface anomalies, measures them, applies configurable quality rules
 and returns a conformity decision with an explanation and a PDF report.
 
-> **Status: early development (phases 0-3 of 9 complete).** The foundation (API, web app,
-> Docker, CI), the dataset study and the anomaly detection model are done; the model is
-> not integrated in the API yet. Progress is tracked in
-> [docs/development-progress.md](docs/development-progress.md).
+> **Status: in development.** The model, the API, the database and the PDF reports work; the web
+> pages that use them are next (phase 6), then the public deployment (phase 9). Progress is
+> tracked in [docs/development-progress.md](docs/development-progress.md).
 >
 > This is a visual inspection prototype, **not a certified metrology system**. Physical
 > dimensions are only shown when a valid calibration exists, and always as estimates.
@@ -25,14 +24,13 @@ defect-free images only, then flags and localises anything that deviates from it
 |---|---|
 | REST API with OpenAPI docs, health check | ✅ |
 | Web app shell with live API status | ✅ |
-| Image upload with server-side validation | ⏳ phase 5 |
-| Anomaly detection model: score + heatmap, exported to ONNX (offline, `ml/`) | ✅ phase 3 |
-| Anomaly regions: contours, boxes, areas (offline, `ml/`) | ✅ phase 4 |
-| Pixel measurements (offline, `ml/`) | ✅ phase 4 |
-| Optional calibration to millimetres | 🚧 conversion module tested, not wired in yet (phase 5) |
-| Configurable quality rules → CONFORMING / NON-CONFORMING / REVIEW REQUIRED | ⏳ phase 5 |
-| "Unsupported image" gate: framing, background, silhouette (offline, `ml/`) | ✅ phase 4 |
-| Inspection history and PDF reports | ⏳ phases 5-6 |
+| Image upload with server-side validation | ✅ API |
+| Anomaly detection: score, heatmap, located regions | ✅ API |
+| "Unsupported image" gate: framing, background, silhouette | ✅ API |
+| Measurements in pixels, and in millimetres with an optional calibration | ✅ API |
+| Configurable tolerances → CONFORMING / NON-CONFORMING / REVIEW REQUIRED | ✅ API |
+| Private inspection history, PDF reports | ✅ API |
+| Web pages for all of the above | ⏳ phase 6 |
 | Public deployment | ⏳ phase 9 |
 
 ## Architecture
@@ -44,20 +42,21 @@ flowchart LR
     INF --> CV[Mask, contours, measurements]
     CV --> QR[Quality rules]
     API --> DB[(PostgreSQL)]
-    API --> OS[(Object storage)]
+    API --> OS[(Image storage)]
     ML[ml/ offline fitting<br/>PyTorch PatchCore] -. exported model .-> INF
 ```
 
 Details and design decisions (why anomaly detection, why ONNX in production, how
 thresholds are chosen without data leakage): [docs/architecture.md](docs/architecture.md).
+API behaviour and measured performance: [docs/api.md](docs/api.md). Millimetres and their limits:
+[docs/calibration.md](docs/calibration.md).
 
 ## Tech stack
 
 * **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router
-* **Backend:** Python 3.12, FastAPI, Pydantic
+* **Backend:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, ReportLab
 * **AI / CV:** PyTorch for fitting (own PatchCore / PaDiM implementation), ONNX Runtime +
   NumPy for inference (no PyTorch in production), OpenCV
-* **Data (planned):** PostgreSQL, SQLAlchemy, Alembic, object storage
 * **Quality:** pytest, ruff, Vitest, Testing Library, oxlint, GitHub Actions
 
 ## Getting started
@@ -78,6 +77,16 @@ docker compose up --build
 | API | http://localhost:8100 |
 | API docs (Swagger) | http://localhost:8100/docs |
 
+The model is not in the repository, because its licence is non-commercial and it weighs 41 MB.
+Without it, the API starts but refuses new analyses (`503 MODEL_UNAVAILABLE`). To produce it,
+prepare the [dataset](#dataset), then fit and export (bash):
+
+```bash
+docker compose run --rm ml python scripts/fit.py --config patchcore-resnet18
+docker compose run --rm ml python scripts/export_onnx.py --candidate patchcore-resnet18-10pct
+docker compose restart backend
+```
+
 Both services hot-reload on file changes. After changing `frontend/package.json` or
 `backend/requirements*.txt`, rebuild and refresh the dependency volume:
 
@@ -92,7 +101,7 @@ Stop the stack with `docker compose down`.
 ```bash
 # Backend
 docker compose run --rm --no-deps backend ruff check .
-docker compose run --rm --no-deps backend pytest
+docker compose run --rm backend pytest        # starts PostgreSQL, uses its own database
 
 # Frontend
 docker compose run --rm --no-deps frontend npm run lint

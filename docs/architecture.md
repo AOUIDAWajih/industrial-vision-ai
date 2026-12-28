@@ -10,12 +10,12 @@ components that are not implemented yet (see [development-progress.md](developme
 flowchart LR
     U[Browser<br/>React + TypeScript] -- REST / JSON --> API[FastAPI backend]
     API --> V[Image validation<br/>type, size, dimensions]
-    API --> INF[Inference service<br/>ONNX Runtime + NumPy - planned]
-    INF --> CV[CV post-processing<br/>gate, regions, measurements - written, not yet in the API]
-    CV --> QR[Quality rules engine - planned]
-    API --> DB[(PostgreSQL - planned)]
-    API --> OS[(Object storage<br/>images, reports - planned)]
-    API --> PDF[PDF report generator - planned]
+    V --> INF[Inference<br/>ONNX Runtime + NumPy]
+    INF --> CV[CV post-processing<br/>gate, regions, measurements]
+    CV --> QR[Quality rules]
+    API --> DB[(PostgreSQL)]
+    API --> OS[(Image storage<br/>local folder; object storage planned)]
+    API --> PDF[PDF report, on demand]
 
     subgraph Offline [ml/ - offline, not deployed]
         DS[MVTec AD metal_nut] --> TR[Fit<br/>PyTorch PatchCore / PaDiM]
@@ -34,16 +34,18 @@ explanation; it never changes what the model produced.
 | Path | Content |
 |---|---|
 | `frontend/` | React + TypeScript + Vite + Tailwind single-page app |
-| `backend/` | FastAPI service (API, validation, inference, CV, rules, reports) |
-| `ml/` | Offline research and training pipeline (never shipped in the API image) |
-| `docs/` | Architecture, progress, and later API / model / calibration docs |
+| `backend/` | FastAPI service: `api` (HTTP) → `services` (workflow) → `repositories` (SQL), plus `reports` |
+| `ml/` | Offline research and fitting pipeline |
+| `ml/anomaly/` | Inference and post-processing package without PyTorch, shared with the API image |
+| `docs/` | Architecture, [API](api.md), [model](model.md), [calibration](calibration.md), progress |
 | `.github/workflows/` | CI pipeline |
 
 **Deviation from the initial plan:** each Dockerfile lives next to the code it builds
 (`backend/Dockerfile`, `frontend/Dockerfile`) instead of `infrastructure/docker/`.
-Hosting platforms build from a service directory, and keeping the build context small
-avoids sending the whole repository to Docker. `infrastructure/` will be created in the
-deployment phase for host-specific configuration only.
+`infrastructure/` will be created in the deployment phase for host-specific configuration only.
+The backend image is built from the repository root because it needs `ml/anomaly/`;
+`backend/Dockerfile.dockerignore` lists the few files allowed in the context (54 kB), so neither
+the dataset nor the model can enter the image.
 
 ## 3. Technical decisions
 
@@ -111,23 +113,77 @@ The development machine already runs another project on ports 3000, 8000 and 543
 |---|---|
 | Frontend (Vite) | 5173 |
 | Backend (FastAPI) | 8100 |
-| PostgreSQL (planned) | 5433 |
+| PostgreSQL | 5433 (this computer only) |
 
 The compose project is named `industrial-vision-ai`.
 
 ### D6 - Persistence and hosting
 
-* Local development will use PostgreSQL in Docker.
+* Local development and CI use PostgreSQL 17 in Docker; the tests build their database with the
+  Alembic migrations.
+* Images are files behind a small storage class (save, load, delete), in a Docker volume for now.
+  The object storage adapter will be written once the provider is chosen.
 * Cloud database and object storage are not chosen yet (open). The existing Supabase
   account has reached its free active-project limit, so alternatives (e.g. Neon +
   Cloudflare R2) will be compared at deployment time.
 * **Backend hosting: free tier (Render Free: 0.1 CPU, 512 MB, sleeps after 15 minutes
   without traffic), chosen by the user in phase 3** from measured figures: the selected
   model fits in memory and analyses an image in about 5 to 7 s at 0.1 CPU (about 0.7 s at
-  0.5 CPU). Limits will be re-checked and latency re-measured on the real service at
+  0.5 CPU). Through the complete API, a request takes 8 to 9 s and a cold start about one minute
+  ([api.md](api.md)). Limits will be re-checked and latency re-measured on the real service at
   deployment. Details in [model.md](model.md), section 9.
 
-## 4. Licensing
+### D7 - The API runs the same code as the evaluation
+
+The backend imports `ml/anomaly/` instead of copying it: the figures of [model.md](model.md) were
+produced by the code that serves requests. `ml/scripts/check_api.py` proves it on a running API:
+on the 56 validation images, the decisions, regions and areas are identical to the published
+report, and scores differ by 5e-06 at most.
+
+The model files are mounted, never included in the image. Their checksums and the
+post-processing parameters are verified once, at startup.
+
+### D8 - Private workspaces instead of accounts
+
+A public demo where every visitor sees and deletes the photos of the others is not acceptable, and
+accounts would add a sign-up in front of a portfolio project. Each browser generates a random key;
+all data belongs to it ([api.md](api.md)). An administrator token was considered: it protects
+deletion, but leaves the history of all visitors public.
+
+### D9 - Quality rules are tolerances
+
+Rules can only soften a detected anomaly to "a person must confirm", never accept it. Region
+sizes are too approximate to accept a defective part automatically, and a review costs less than a
+missed defect. The rules never see or change the anomaly score.
+
+### D10 - Synchronous analysis, one at a time
+
+With 0.1 CPU, two parallel analyses would each take twice as long and could exceed the memory. A
+job queue would add a worker, polling and a second service for no gain at this scale. The limits
+and measurements are in [api.md](api.md).
+
+## 4. Deviations from the initial specification
+
+The project owner accepts better alternatives, provided they are explained.
+
+| Specification | Done instead | Reason |
+|---|---|---|
+| Object detection or segmentation (YOLO) listed first | Anomaly detection | No labelled defect is available for training (D1) |
+| PyTorch in the backend | ONNX Runtime + NumPy | Same results, fits in 512 MB (D2) |
+| "Confidence scores" | Anomaly score shown with its thresholds | The score is a distance, not a probability. A percentage would be invented |
+| Configurable minimum confidence | Fixed thresholds, chosen on validation data | Moving them would void the published error rates. Tolerances stay configurable |
+| Defect labels (scratch, crack...) | "Surface anomaly" | The model was never taught defect types (D1) |
+| Maximum scratch length | Maximum length of any region, in mm | Same reason |
+| Three statuses | A fourth one, `UNSUPPORTED_IMAGE` | A wrong photo is not a part to review (D3) |
+| Optional `User` entity | `Workspace` | D8 |
+| `QualityRule`: one row per rule | One row of three tolerances per workspace | A fixed set of rules needs no rule engine |
+| Phases 5 and 7 separate | Merged | History and reports need the database |
+| Image storage in the cloud in phase 7 | Local folder, cloud adapter in phase 9 | The provider is not chosen yet (D6) |
+| `app/cv/`, `app/ml/` in the backend | Shared package `ml/anomaly/` | One implementation (D7) |
+| Dashboard statistics | Phase 6 | Their shape depends on the screens |
+| Hosting that does not sleep | Render Free | Chosen by the project owner for its cost (D6) |
+
+## 5. Licensing
 
 | Component | License | Impact |
 |---|---|---|
@@ -140,7 +196,11 @@ The compose project is named `industrial-vision-ai`.
 | NumPy, scikit-learn | BSD-3-Clause | Permissive |
 | Pillow | MIT-CMU | Permissive |
 | Anomalib (not used) | Apache-2.0 | Replaced by our own implementation |
-| FastAPI, Pydantic, React, Vite, Tailwind | MIT | Permissive |
+| FastAPI, Pydantic, SQLAlchemy, Alembic, React, Vite, Tailwind | MIT | Permissive |
+| python-multipart | Apache-2.0 | Permissive |
+| ReportLab (open-source toolkit) | BSD-3-Clause | Permissive |
+| psycopg 3 | LGPL-3.0 | Used unmodified as a separate package: no effect on the licence of this code |
+| PostgreSQL | PostgreSQL License | Permissive |
 | Ultralytics YOLO (not used) | AGPL-3.0 | Not adopted |
 
 A model fitted on MVTec AD inherits its non-commercial restriction. A commercial version
