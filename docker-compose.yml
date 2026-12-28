@@ -3,20 +3,49 @@
 name: industrial-vision-ai
 
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: iva
+      POSTGRES_DB: iva
+      # Local development only: the port is published on this machine's loopback interface.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iva -d iva"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
       target: dev
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      DATABASE_URL: postgresql+psycopg://iva:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/iva
+      TEST_DATABASE_URL: postgresql+psycopg://iva:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/iva_test
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
       # Windows bind mounts do not forward file events: poll for hot reload.
       WATCHFILES_FORCE_POLLING: "true"
+      WATCHFILES_POLL_DELAY_MS: "1500"
     ports:
       - "8100:8000"
     volumes:
       - ./backend:/app
+      - ./ml/anomaly:/ml/anomaly:ro
+      # Exported model (gitignored): see the README to produce it.
+      - ./ml/models/patchcore-resnet18-10pct:/models/current:ro
+      - image-data:/data/images
     healthcheck:
       test:
         - CMD
@@ -59,3 +88,7 @@ services:
     volumes:
       - ./ml:/workspace/ml
       - ./docs:/workspace/docs
+
+volumes:
+  db-data:
+  image-data:

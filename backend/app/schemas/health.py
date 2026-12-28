@@ -8,3 +8,9 @@ class HealthResponse(BaseModel):
     service: str
     version: str
     environment: str
+
+
+class ReadinessResponse(BaseModel):
+    ready: bool
+    database: bool
+    model: bool

@@ -1,0 +1,11 @@
+# The build context is the repository root: send only what the API image needs.
+*
+!backend
+!ml/requirements-infer.txt
+!ml/anomaly
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.env*
+backend/storage
