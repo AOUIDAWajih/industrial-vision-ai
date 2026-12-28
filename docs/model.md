@@ -390,7 +390,7 @@ before the model, so a wrong upload is refused without paying for an inference:
 The limits are wide margins set by judgement around these ranges. Two signals were
 considered and dropped:
 * *Patch distances to the memory bank* (planned in phase 3): on `flip` parts the median
-  patch score reaches 1.79, against 1.30 to 2.66 on the out-of-domain images tried. A bound
+  patch score reaches 1.79, against 1.27 to 2.66 on the out-of-domain images tried. A bound
   that spares upside-down parts adds nothing to the geometric checks.
 * *Part touching the border, enclosing diameter*: a real `bent` part does both.
 
@@ -406,7 +406,8 @@ to 256 map pixels removed none of the 4 false regions, and one real region from 
 When a suspicious image has no region, the pipeline returns the map's highest point, flagged as
 not localised, and no box.
 
-**Millimetres** ([`calibration.py`](../ml/anomaly/calibration.py)). Optional. The scale comes
+**Millimetres** ([`calibration.py`](../ml/anomaly/calibration.py)). Optional, not called by
+the pipeline yet. The scale comes
 from a defect-free reference part of known diameter photographed with the same set-up, never
 from the inspected part: a bent tab enlarges the enclosing circle by up to 10 %. Values are
 estimates; MVTec AD has no physical dimension, so their accuracy cannot be validated here.

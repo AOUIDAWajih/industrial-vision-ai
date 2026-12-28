@@ -64,7 +64,8 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
   centring; every refusal has a reason code. 0 / 276 calibration images refused.
 - ✅ Anomalous regions: contours, boxes, areas in original pixels. The pixel threshold is the
   lower decision threshold, so an accepted image never shows a region.
-- ✅ Optional millimetre calibration from a defect-free reference part (estimates only).
+- ✅ Millimetre conversion module, calibrated on a defect-free reference part (estimates only).
+  Unit-tested; the pipeline does not call it yet (phase 5).
 - ✅ Complete pipeline `ml/anomaly/pipeline.py`, ready to be called by the API; parameters
   recorded in the manifest and checked at load time.
 - ✅ Bug found and fixed: the ONNX artifact accepted a validation defect whose score is exactly

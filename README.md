@@ -28,7 +28,8 @@ defect-free images only, then flags and localises anything that deviates from it
 | Image upload with server-side validation | ⏳ phase 5 |
 | Anomaly detection model: score + heatmap, exported to ONNX (offline, `ml/`) | ✅ phase 3 |
 | Anomaly regions: contours, boxes, areas (offline, `ml/`) | ✅ phase 4 |
-| Pixel measurements, optional calibration to millimetres (offline, `ml/`) | ✅ phase 4 |
+| Pixel measurements (offline, `ml/`) | ✅ phase 4 |
+| Optional calibration to millimetres | 🚧 conversion module tested, not wired in yet (phase 5) |
 | Configurable quality rules → CONFORMING / NON-CONFORMING / REVIEW REQUIRED | ⏳ phase 5 |
 | "Unsupported image" gate: framing, background, silhouette (offline, `ml/`) | ✅ phase 4 |
 | Inspection history and PDF reports | ⏳ phases 5-6 |
@@ -183,7 +184,7 @@ chosen for the demo).
 ## Known limitations
 
 * The model is fitted on MVTec images (fixed camera, background and nut model). Photos
-  with another framing or background are refused as unsupported. Exposure and sharpness are
+  with a clearly different framing or background are refused as unsupported. Exposure and sharpness are
   not checked: a blurred photo of a good part was declared NON_CONFORMING in our checks.
 * The area of an anomalous region is not the size of the defect: on defective test images it
   ranges from 0.2 to 6.9 times the annotated area. It shows where to look.
