@@ -118,7 +118,9 @@ Rules:
 
 ## 5. Protocol frozen before any evaluation
 
-Written before the first validation score was computed.
+Written before the first validation score was computed. Two later additions, both made in
+phase 3 and marked *(added in phase 3)*, concern how the last tie-break is measured and
+how the single use of the test split is enforced.
 
 **Preprocessing.** Full image resized to 256 × 256 (bilinear), ImageNet normalisation,
 no crop. Pixel metrics are computed at 256 × 256 (masks resized with nearest neighbour).
@@ -158,8 +160,9 @@ treated as worse than asking for a manual review.
 
 **Selection** ([`ml/scripts/select_model.py`](../ml/scripts/select_model.py)), validation
 only: highest image AUROC; candidates within 0.005 of the best are equivalent, then highest
-AUPRO (same tolerance), then the smallest deployed model: float32 embedder weights plus
-scoring arrays, in MB (`model_size_mb` in each validation report).
+AUPRO (same tolerance), then the smallest model. *(Added in phase 3:)* "smallest" is
+measured as the deployed size, float32 embedder weights plus scoring arrays, in MB
+(`model_size_mb` in each validation report).
 
 *Correction made during phase 3, before any Wide-ResNet-50 validation result existed* (the
 ResNet-18 results were already known): the first implementation of this last tie-break
@@ -171,8 +174,9 @@ The ResNet-18 validation reports were regenerated to add `model_size_mb`; their 
 scores, thresholds, metrics and decisions are identical to the first run.
 
 **Test.** Only the selected candidate is evaluated on `test`, once, with the validation
-thresholds unchanged. Both are enforced in code: `evaluate.py --stage test` refuses any
-candidate other than the one in `selection.json`, and refuses to overwrite a test report.
+thresholds unchanged. *(Added in phase 3:)* both are enforced in code: `evaluate.py
+--stage test` refuses any candidate other than the one in `selection.json`, and refuses to
+overwrite a test report.
 
 **Reported on test:** image AUROC with bootstrap 95 % CI, pixel AUROC, AUPRO (FPR ≤ 0.3),
 decisions per category, defect escape rate, false reject rate, review rate.
@@ -280,6 +284,11 @@ What these figures do and do not show:
   improvement.
 * The review band did its job: the four images closest to the boundary were sent to a
   person instead of receiving a verdict.
+* These metrics were computed with the PyTorch embedder; production uses the ONNX export.
+  The largest relative score difference between the two, measured on validation images,
+  is 7.5 × 10⁻⁷ (about 1.5 × 10⁻⁶ in score), while the test score closest to a threshold
+  is 0.0021 away from it (`test/good/005.png`, just below `lower`). The ONNX artifact would
+  therefore take the same decisions on the test images.
 * Figures apply to MVTec conditions (fixed camera, background and nut model) at 256 × 256.
   They are not comparable with papers that use all 115 test images or other
   preprocessing. These metrics were computed without the out-of-distribution gate, which
@@ -348,4 +357,11 @@ without any re-validation if the budget changes.
    reused to tune it. Planned signals: part segmentation against the dark background
    (phase 4 image processing) and the share of patches far from the memory bank,
    calibrated on `normal_holdout`.
-3. Phase 5: API integration; end-to-end latency and RAM measured on the real host.
+3. Phase 5: API integration; end-to-end latency and RAM measured on the real host. The
+   latency accepted for the free tier (section 9) assumes a single thread everywhere, as
+   in the benchmark: ONNX Runtime `intra_op_num_threads=1`, `OPENBLAS_NUM_THREADS=1` set
+   in the API image environment (it must be set before NumPy is imported),
+   `cv2.setNumThreads(1)`, and one uvicorn worker. Under a 0.1 CPU quota, more threads
+   only add throttling; a second worker would roughly double the ~200 MB footprint.
+4. Phase 9: deliver the model artifact (41 MB, gitignored like all fitted models) to the
+   host without committing it, for example as a release asset fetched at build time.

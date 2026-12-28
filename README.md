@@ -105,11 +105,18 @@ docker compose run --rm ml ruff check .
 docker compose run --rm ml pytest
 ```
 
-Reproducing the model (needs the dataset, see below; run from the repository root):
+Reproducing the model selection (needs the dataset, see below; bash, from the repository
+root). This regenerates the committed validation reports and `selection.json` in
+`ml/experiments/reports/`; the test stage refuses to run again because its report exists.
 
 ```bash
-docker compose run --rm ml python scripts/fit.py --config patchcore-resnet18
-docker compose run --rm ml python scripts/evaluate.py --candidate patchcore-resnet18-10pct --stage validation
+for fit in patchcore-resnet18 patchcore-wide_resnet50_2 padim-resnet18; do
+  docker compose run --rm ml python scripts/fit.py --config "$fit"
+done
+for candidate in patchcore-resnet18-10pct patchcore-resnet18-1pct \
+    patchcore-wide_resnet50_2-10pct patchcore-wide_resnet50_2-1pct padim-resnet18; do
+  docker compose run --rm ml python scripts/evaluate.py --candidate "$candidate" --stage validation
+done
 docker compose run --rm ml python scripts/select_model.py
 docker compose run --rm ml python scripts/export_onnx.py --candidate patchcore-resnet18-10pct
 ```
@@ -141,7 +148,9 @@ Full protocol and results in [docs/model.md](docs/model.md).
 * **Protocol.** Versioned split with no leakage: fit on 200 defect-free images, 20 held
   out for calibration, MVTec test set split in two - validation (56 images) for
   thresholds and model choice, test (59 images) for final metrics only. Selection rule
-  fixed before evaluation; the test split was used once, for the selected model only.
+  fixed before evaluation, with one documented correction of how its last tie-break was
+  implemented (made before any Wide-ResNet-50 result; it changed the outcome). The test
+  split was used once, for the selected model only.
 * **Candidates.** PatchCore with ResNet-18 and Wide-ResNet-50 (two coreset sizes each)
   and PaDiM with ResNet-18. Selected: **PatchCore, ResNet-18, 10 % coreset** (40.6 MB).
 * **Decision.** Two thresholds on the anomaly score define a review band: CONFORMING,
