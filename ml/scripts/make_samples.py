@@ -28,7 +28,6 @@ SAMPLES = {
     "stained": "test/color/014.png",
     "faint-scratch": "test/scratch/022.png",
     "bent": "test/bent/013.png",
-    "upside-down": "test/flip/000.png",
 }
 BADLY_FRAMED = ("badly-framed", "test/good/014.png", (210, 0, 700, 700))
 FIGURE = "scratched"

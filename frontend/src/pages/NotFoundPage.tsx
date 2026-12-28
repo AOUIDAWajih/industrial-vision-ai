@@ -1,12 +1,16 @@
 import { Link } from 'react-router'
+import { useTitle } from '../hooks/useTitle'
+import { useI18n } from '../i18n/context'
 
 export function NotFoundPage() {
+  const { t } = useI18n()
+  useTitle(t.notFound.title)
   return (
-    <div className="mx-auto max-w-xl py-16 text-center">
-      <p className="font-mono text-sm text-slate-500">404</p>
-      <h1 className="mt-2 text-2xl font-semibold text-slate-900">Page not found</h1>
-      <Link to="/" className="mt-6 inline-block text-sm font-medium text-slate-900 underline">
-        Back to the dashboard
+    <div className="max-w-prose">
+      <h1 className="text-4xl">{t.notFound.title}</h1>
+      <p className="mt-3">{t.notFound.note}</p>
+      <Link to="/" className="button button-primary mt-6">
+        {t.notFound.back}
       </Link>
     </div>
   )

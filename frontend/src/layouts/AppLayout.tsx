@@ -1,77 +1,118 @@
-import { NavLink, Outlet } from 'react-router'
-
-interface NavItem {
-  label: string
-  to?: string
-  /** Roadmap phase in which the page is delivered, shown while it does not exist yet. */
-  plannedPhase?: number
-}
-
-const navItems: NavItem[] = [
-  { label: 'Dashboard', to: '/' },
-  { label: 'New inspection', plannedPhase: 6 },
-  { label: 'Inspection history', plannedPhase: 6 },
-  { label: 'Quality rules', plannedPhase: 6 },
-  { label: 'About the AI model', plannedPhase: 6 },
-]
-
-function Brand() {
-  return (
-    <div className="flex items-center gap-2.5 px-2">
-      <img src="/favicon.svg" alt="" className="size-7" />
-      <div className="leading-tight">
-        <p className="text-sm font-semibold text-white">Industrial Vision AI</p>
-        <p className="text-xs text-slate-400">Visual quality inspection</p>
-      </div>
-    </div>
-  )
-}
-
-function Navigation() {
-  return (
-    <nav aria-label="Main" className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
-      {navItems.map((item) =>
-        item.to ? (
-          <NavLink
-            key={item.label}
-            to={item.to}
-            end
-            className={({ isActive }) =>
-              `whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                isActive ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-              }`
-            }
-          >
-            {item.label}
-          </NavLink>
-        ) : (
-          <span
-            key={item.label}
-            aria-disabled="true"
-            title={`Available in phase ${item.plannedPhase}`}
-            className="flex cursor-not-allowed items-center justify-between gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm text-slate-500"
-          >
-            {item.label}
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400">
-              Soon
-            </span>
-          </span>
-        ),
-      )}
-    </nav>
-  )
-}
+import { ChartNoAxesColumn, Cpu, History, ScanSearch, SlidersHorizontal } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { SegmentedControl } from '../components/SegmentedControl'
+import { ServerBanner } from '../components/ServerBanner'
+import { useI18n } from '../i18n/context'
 
 export function AppLayout() {
+  const { t, locale, setLocale } = useI18n()
+  const main = useMainFocus()
+
+  const links = [
+    { to: '/', label: t.nav.overview, icon: ChartNoAxesColumn },
+    { to: '/history', label: t.nav.history, icon: History },
+    { to: '/tolerances', label: t.nav.rules, icon: SlidersHorizontal },
+    { to: '/model', label: t.nav.model, icon: Cpu },
+  ]
+  // On a phone, the main action sits in the middle, under the thumb.
+  const tabs = [...links.slice(0, 2), { to: '/inspect', label: t.nav.inspectShort, icon: ScanSearch }, ...links.slice(2)]
+
   return (
-    <div className="min-h-dvh md:flex">
-      <aside className="flex flex-col gap-4 bg-slate-900 p-4 md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:gap-8 md:py-6">
-        <Brand />
-        <Navigation />
-      </aside>
-      <main className="flex-1 px-4 py-6 md:px-10 md:py-10">
+    <div className="flex min-h-dvh flex-col">
+      <a
+        href="#content"
+        className="button button-primary absolute top-2 left-2 z-50 not-focus:sr-only"
+        onClick={(event) => {
+          event.preventDefault()
+          main.current?.focus()
+        }}
+      >
+        {t.skip}
+      </a>
+
+      <header className="border-b border-line bg-panel">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5 font-display text-lg font-semibold whitespace-nowrap">
+            <img src="/favicon.svg" alt="" className="size-8" />
+            {t.name}
+          </Link>
+          <nav aria-label={t.nav.label} className="hidden h-full gap-1 md:flex">
+            {links.map(({ to, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className="flex items-center border-y-3 border-transparent px-3 font-medium whitespace-nowrap text-soft transition-colors hover:text-ink aria-[current=page]:border-b-blue aria-[current=page]:text-ink"
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            <SegmentedControl
+              label={t.language}
+              value={locale}
+              onChange={setLocale}
+              options={[
+                { value: 'fr', label: 'FR' },
+                { value: 'en', label: 'EN' },
+              ]}
+            />
+            <Link to="/inspect" className="button button-primary hidden lg:inline-flex">
+              <ScanSearch aria-hidden className="size-5" />
+              {t.nav.inspect}
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <ServerBanner />
+
+      <main
+        id="content"
+        ref={main}
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pt-10 md:pb-16"
+      >
         <Outlet />
       </main>
+
+      <nav
+        aria-label={t.nav.label}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <ul className="grid grid-cols-5">
+          {tabs.map(({ to, label, icon: Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={to === '/'}
+                className="flex h-16 flex-col items-center justify-center gap-1 px-0.5 text-center text-xs font-medium text-soft aria-[current=page]:font-semibold aria-[current=page]:text-blue"
+              >
+                <span className={`grid h-7 w-11 place-items-center rounded-sm ${to === '/inspect' ? 'bg-blue text-white' : ''}`}>
+                  <Icon aria-hidden className="size-5.5" />
+                </span>
+                <span className="leading-none">{label}</span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <ScrollRestoration />
     </div>
   )
+}
+
+/** After a change of page, keyboard and screen reader users start from its content. */
+function useMainFocus() {
+  const main = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  const previous = useRef(pathname)
+  useEffect(() => {
+    if (previous.current === pathname) return
+    previous.current = pathname
+    main.current?.focus({ preventScroll: true })
+  }, [pathname])
+  return main
 }
