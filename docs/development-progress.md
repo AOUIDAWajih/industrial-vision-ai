@@ -23,13 +23,18 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
 - ✅ CI workflow: backend lint + tests, frontend lint + tests + build, Docker image builds.
 - ✅ Docs: README, architecture, this file.
 
-## Phase 2 - Dataset and AI research ⏳
+## Phase 2 - Dataset and AI research ✅
 
-- ⏳ Download MVTec AD `metal_nut` (requires accepting the licence on mvtec.com - user action).
-- ⏳ Inspect the real folder structure, counts per split and defect type, mask format.
-- ⏳ Visualise representative normal / defective samples and masks.
-- ⏳ Define the validation/test split of the test set (stratified, fixed seed).
-- ⏳ Write `docs/model.md`: methodology, metrics, leakage rules.
+- ✅ MVTec AD `metal_nut` downloaded by the user; archive validated member by member and
+  extracted with tarfile's `data` filter (`ml/scripts/prepare_dataset.py`).
+- ✅ Real structure inspected: 220 train/good; test = 22 good + 93 defective (bent 25,
+  color 22, flip 23, scratch 23); 93 binary masks, none missing; no train/test duplicates.
+- ✅ Mask statistics per defect type and sample figure (`docs/images/metal_nut_samples.jpg`).
+- ✅ Leakage-free split `ml/splits/metal_nut_v1.json` (fit 200 / normal_holdout 20 /
+  validation 56 / test 59, stratified, seed 42).
+- ✅ Approaches compared, PatchCore baseline chosen, metrics and decision protocol defined
+  in `docs/model.md`. No model fitted yet.
+- ✅ ML tooling in Docker (`ml` compose profile), 14 tests, ruff, CI job.
 
 ## Phase 3 - AI model implementation ⏳
 
@@ -63,3 +68,10 @@ Tests are written alongside each phase; this phase adds end-to-end Playwright co
 - Audit, architecture decisions, licence checks.
 - Phase 1 foundation implemented and verified locally (see checklist above).
 - Open questions: hosting budget, cloud database/storage provider.
+
+### 2026-12-28 - Phase 2
+
+- MIT licence added for the source code (dataset and fitted models stay CC BY-NC-SA 4.0).
+- Dataset extracted, inspected and split; methodology documented in `docs/model.md`.
+- Findings that change the design: no centre-crop (nut fills ~90 % of the frame); `flip`
+  masks cover the whole part, so quality rules cannot rely on area alone.

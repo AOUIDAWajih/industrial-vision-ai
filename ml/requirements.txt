@@ -1,0 +1,6 @@
+# Offline research / training environment (Python 3.12, CPU).
+# Phase 2: dataset inspection and visualisation. Training libraries are added in phase 3.
+numpy==2.5.5
+pillow==13.0.0
+opencv-python-headless==5.1.0.95
+matplotlib==3.11.2

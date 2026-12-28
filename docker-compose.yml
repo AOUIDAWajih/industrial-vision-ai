@@ -44,3 +44,13 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  # Offline ML tooling, not started by `docker compose up`. Usage:
+  #   docker compose run --rm ml python scripts/<script>.py ...
+  ml:
+    profiles: ["ml"]
+    build:
+      context: ./ml
+    volumes:
+      - ./ml:/workspace/ml
+      - ./docs:/workspace/docs

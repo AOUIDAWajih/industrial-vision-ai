@@ -1,0 +1,17 @@
+# Tool configuration for the offline ML code (not packaged).
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["datasets", "models", "experiments/runs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+"scripts/**" = ["S311"]  # random is used for reproducible data splits, not for security
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]

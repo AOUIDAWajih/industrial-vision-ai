@@ -1,0 +1,131 @@
+{
+  "dataset": "MVTec AD",
+  "category": "metal_nut",
+  "counts": {
+    "train/good": 220,
+    "test/bent": 25,
+    "test/color": 22,
+    "test/flip": 23,
+    "test/good": 22,
+    "test/scratch": 23
+  },
+  "image_formats": {
+    "700x700 RGB": 335
+  },
+  "mask_formats": {
+    "L values=[0, 255] same size": 93
+  },
+  "mask_statistics": {
+    "bent": {
+      "images": 25,
+      "area_fraction": {
+        "mean": 0.0204,
+        "median": 0.0187,
+        "min": 0.0071,
+        "max": 0.047
+      },
+      "connected_components": {
+        "mean": 1.4,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "largest_bbox_width_px": {
+        "mean": 123.4,
+        "median": 116.0,
+        "min": 54.0,
+        "max": 262.0
+      },
+      "largest_bbox_height_px": {
+        "mean": 138.2,
+        "median": 123.0,
+        "min": 91.0,
+        "max": 233.0
+      }
+    },
+    "color": {
+      "images": 22,
+      "area_fraction": {
+        "mean": 0.0236,
+        "median": 0.0209,
+        "min": 0.0044,
+        "max": 0.0657
+      },
+      "connected_components": {
+        "mean": 1.36,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 7.0
+      },
+      "largest_bbox_width_px": {
+        "mean": 156.7,
+        "median": 132.5,
+        "min": 32.0,
+        "max": 448.0
+      },
+      "largest_bbox_height_px": {
+        "mean": 143.0,
+        "median": 129.0,
+        "min": 27.0,
+        "max": 290.0
+      }
+    },
+    "flip": {
+      "images": 23,
+      "area_fraction": {
+        "mean": 0.4822,
+        "median": 0.4817,
+        "min": 0.4785,
+        "max": 0.4872
+      },
+      "connected_components": {
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "largest_bbox_width_px": {
+        "mean": 615.5,
+        "median": 621.0,
+        "min": 572.0,
+        "max": 625.0
+      },
+      "largest_bbox_height_px": {
+        "mean": 618.1,
+        "median": 623.0,
+        "min": 578.0,
+        "max": 629.0
+      }
+    },
+    "scratch": {
+      "images": 23,
+      "area_fraction": {
+        "mean": 0.059,
+        "median": 0.0554,
+        "min": 0.019,
+        "max": 0.123
+      },
+      "connected_components": {
+        "mean": 1.91,
+        "median": 2.0,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "largest_bbox_width_px": {
+        "mean": 276.8,
+        "median": 260.0,
+        "min": 109.0,
+        "max": 519.0
+      },
+      "largest_bbox_height_px": {
+        "mean": 212.3,
+        "median": 204.0,
+        "min": 96.0,
+        "max": 504.0
+      }
+    }
+  },
+  "missing_masks": [],
+  "orphan_masks": [],
+  "exact_duplicates_between_train_and_test": 0
+}

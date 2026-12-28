@@ -23,13 +23,10 @@ inspected and documented from the real files in phase 2 - nothing is assumed in 
 
 ### Citation
 
-Attribution is required by the licence. The papers describing the dataset are:
+Attribution is required by the licence. Citation requested in the dataset's `readme.txt`:
 
-> Bergmann, Batzner, Fauser, Sattlegger, Steger. *The MVTec Anomaly Detection Dataset:
-> A Comprehensive Real-World Dataset for Unsupervised Anomaly Detection*.
-> International Journal of Computer Vision, 2021.
->
-> Bergmann, Fauser, Sattlegger, Steger. *MVTec AD - A Comprehensive Real-World Dataset
-> for Unsupervised Anomaly Detection*. IEEE/CVF CVPR, 2019.
+> Paul Bergmann, Michael Fauser, David Sattlegger, and Carsten Steger,
+> "A Comprehensive Real-World Dataset for Unsupervised Anomaly Detection",
+> IEEE Conference on Computer Vision and Pattern Recognition, 2019.
 
-Use the exact citation given on the official page when publishing results.
+Copyright 2019 MVTec Software GmbH.

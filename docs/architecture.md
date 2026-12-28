@@ -82,6 +82,11 @@ The API returns one of: `CONFORMING`, `NON_CONFORMING`, `REVIEW_REQUIRED`, or
   conditions (MVTec uses a fixed camera, background and nut model). A phone photo of a
   different nut must not receive a confident verdict.
 * "No anomaly detected" never means "the part is perfect".
+* Some anomalies are *logical* rather than local: a `flip` (part upside down) is annotated
+  as the whole part. Rules therefore combine the image-level score with region
+  measurements, and never rely on defect area alone.
+
+The data split and threshold protocol are specified in [model.md](model.md).
 
 ### D4 - Measurement policy
 

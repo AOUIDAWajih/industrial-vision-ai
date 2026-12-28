@@ -4,8 +4,9 @@ AI-powered visual quality inspection of industrial parts. Upload a photo of a me
 the system localises surface anomalies, measures them, applies configurable quality rules
 and returns a conformity decision with an explanation and a PDF report.
 
-> **Status: early development (phase 1 of 9 complete).** The foundation (API, web app,
-> Docker, CI) is in place; the AI engine is not integrated yet. Progress is tracked in
+> **Status: early development (phases 0-2 of 9 complete).** The foundation (API, web app,
+> Docker, CI) and the dataset study are done; no model has been fitted yet and the AI
+> engine is not integrated. Progress is tracked in
 > [docs/development-progress.md](docs/development-progress.md).
 >
 > This is a visual inspection prototype, **not a certified metrology system**. Physical
@@ -74,7 +75,14 @@ docker compose up --build
 | API | http://localhost:8100 |
 | API docs (Swagger) | http://localhost:8100/docs |
 
-Both services hot-reload on file changes.
+Both services hot-reload on file changes. After changing `frontend/package.json` or
+`backend/requirements*.txt`, rebuild and refresh the dependency volume:
+
+```bash
+docker compose up --build --renew-anon-volumes
+```
+
+Stop the stack with `docker compose down`.
 
 ## Tests and linting
 
@@ -89,6 +97,12 @@ docker compose run --rm --no-deps frontend npm test
 docker compose run --rm --no-deps frontend npm run build
 ```
 
+```bash
+# ML tooling (dataset scripts, later training) - separate compose profile
+docker compose run --rm ml ruff check .
+docker compose run --rm ml pytest
+```
+
 The same checks run in CI on every push.
 
 ## Dataset
@@ -96,16 +110,28 @@ The same checks run in CI on every push.
 The initial model targets the `metal_nut` category of
 [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad), licensed
 **CC BY-NC-SA 4.0** (non-commercial). The dataset is not included in this repository;
-see [ml/datasets/README.md](ml/datasets/README.md) to obtain it.
+see [ml/datasets/README.md](ml/datasets/README.md) to obtain and prepare it.
+
+| Split | good | bent | color | flip | scratch |
+|---|---:|---:|---:|---:|---:|
+| train | 220 | - | - | - | - |
+| test | 22 | 25 | 22 | 23 | 23 |
+
+Training images are defect-free only; defective images come with pixel masks, no boxes.
+
+![MVTec AD metal_nut samples](docs/images/metal_nut_samples.jpg)
+
+*Images: MVTec AD (metal_nut), © MVTec Software GmbH, CC BY-NC-SA 4.0.*
 
 ## Model and evaluation methodology
 
-Planned approach (phase 2-3, documented in `docs/model.md` once measured):
+Full protocol in [docs/model.md](docs/model.md):
 
-* PatchCore / PaDiM benchmark on CPU, with a light and a heavier backbone.
-* Image-level and pixel-level AUROC, precision, recall, F1 and inference latency.
-* Decision thresholds selected on a validation half of the test split, metrics reported
-  on the untouched other half.
+* PatchCore baseline (PaDiM as comparison), light and heavier backbones, CPU only.
+* Versioned split with no leakage: fit on 200 defect-free images, 20 held out for score
+  calibration, test set split in half - validation for thresholds, test for final metrics.
+* Image AUROC, pixel AUROC, AUPRO, precision / recall / F1 per defect type with bootstrap
+  confidence intervals, CPU latency and RAM.
 
 No performance figure is published before it has been measured.
 
@@ -124,5 +150,7 @@ calibration with perspective correction.
 
 ## Licensing
 
-The MVTec AD dataset and any model fitted on it are restricted to non-commercial use
-(CC BY-NC-SA 4.0). The licence of this repository's source code is not chosen yet.
+* **Source code:** [MIT](LICENSE).
+* **MVTec AD dataset, figures derived from it, and any model fitted on it:**
+  CC BY-NC-SA 4.0 (non-commercial, attribution, share-alike). These are not covered by
+  the MIT licence.
