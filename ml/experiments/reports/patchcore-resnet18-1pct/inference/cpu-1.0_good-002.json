@@ -1,0 +1,25 @@
+{
+  "model": "patchcore-resnet18-1pct",
+  "image": "good/002.png",
+  "score": 2.00511,
+  "decision": "CONFORMING",
+  "thresholds": {
+    "lower": 2.1296017169952393,
+    "upper": 2.2396013736724854
+  },
+  "model_load_seconds": 0.1,
+  "latency_ms": {
+    "first": 80.1,
+    "p50": 70.2,
+    "p95": 78.3,
+    "runs": 8
+  },
+  "peak_rss_mb": 138.7,
+  "container": {
+    "cpu_limit": 1.0,
+    "memory_limit_mb": 512,
+    "memory_peak_mb": 108
+  },
+  "onnxruntime": "1.32.0",
+  "threads": 1
+}

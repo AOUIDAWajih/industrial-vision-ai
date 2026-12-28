@@ -36,15 +36,32 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
   in `docs/model.md`. No model fitted yet.
 - ✅ ML tooling in Docker (`ml` compose profile), 14 tests, ruff, CI job.
 
-## Phase 3 - AI model implementation ⏳
+## Phase 3 - AI model implementation ✅
 
-- ⏳ Benchmark PatchCore / PaDiM, light vs heavier backbone (CPU).
-- ⏳ Threshold selection on the validation half; metrics on the test half.
-- ⏳ Export to ONNX + memory bank; standalone inference script; latency measurement.
-- ⏳ Out-of-distribution gate ("unsupported image").
-- ⏳ Early deployment of a skeleton API + model to validate RAM/CPU limits of the host.
+- ✅ Own PyTorch implementation of PatchCore (greedy coreset, two-pass fit) and PaDiM,
+  NumPy scorers, metrics (AUROC, AUPRO, bootstrap CI) and two-threshold decision with a
+  review band (`ml/anomaly/`).
+- ✅ Five candidates fitted and evaluated on validation: PatchCore ResNet-18 and
+  Wide-ResNet-50 (10 % and 1 % coresets), PaDiM ResNet-18.
+- ✅ Selection by the rule fixed in advance: `patchcore-resnet18-10pct` (40.6 MB). The
+  tie-break was corrected before any Wide-ResNet-50 result existed (documented).
+- ✅ Test split evaluated once, selected model only (enforced in code): image AUROC 1.000,
+  pixel AUROC 0.984, AUPRO 0.950, 0 / 48 defects accepted, 0 / 11 good parts rejected,
+  4 / 59 sent to review. Small-sample bounds in `model.md`.
+- ✅ ONNX export checked against PyTorch; inference without PyTorch measured under
+  512 MB and 0.1 / 0.5 / 1 CPU limits: ~200 MB RAM, 5.4-7.0 s / 0.72-0.78 s /
+  0.30-0.36 s per image.
+- ✅ Hosting decision (user): free tier, selected model unchanged.
+- ✅ Tests: ML 44 (pytest; the PyTorch and ONNX tests now run in CI too).
+- ➡️ Out-of-distribution gate moved to phase 4: it needs out-of-distribution examples to be
+  validated, and the test split must not be reused to tune it.
+- ➡️ Measurement on the real host moved to phase 5/9: it needs the inference API.
 
 ## Phase 4 - Image processing and measurements ⏳
+
+- ⏳ Pixel threshold on the anomaly map (validation masks only), regions, contours, boxes,
+  areas.
+- ⏳ Part segmentation and out-of-distribution gate ("unsupported image").
 
 ## Phase 5 - Backend API + database (merged with phase 7) ⏳
 
@@ -75,3 +92,12 @@ Tests are written alongside each phase; this phase adds end-to-end Playwright co
 - Dataset extracted, inspected and split; methodology documented in `docs/model.md`.
 - Findings that change the design: no centre-crop (nut fills ~90 % of the frame); `flip`
   masks cover the whole part, so quality rules cannot rely on area alone.
+
+### 2026-12-28 - Phase 3
+
+- Fitting made memory-safe for the 2 GB container: two-pass PatchCore coreset (1 152 →
+  718 MB with ResNet-18), in-place PaDiM covariances (2 028 → 988 MB).
+- Candidates evaluated on validation; selection rule applied; deployment feasibility
+  checked on validation images before the single test run.
+- Hosting budget settled: free tier accepted with ~5-7 s per analysis.
+- Open questions: cloud database and object storage provider (phase 5/9).

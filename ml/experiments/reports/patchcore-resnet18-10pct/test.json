@@ -1,0 +1,326 @@
+{
+  "candidate": "patchcore-resnet18-10pct",
+  "fit": "patchcore-resnet18",
+  "coreset_ratio": 0.1,
+  "memory_bank_size": 20480,
+  "model_size_mb": 40.6,
+  "split_file": "metal_nut_v1.json",
+  "stage": "test",
+  "threads": 8,
+  "metrics": {
+    "images": 59,
+    "image_auroc": 1.0,
+    "image_auroc_95ci": [
+      1.0,
+      1.0
+    ],
+    "pixel_auroc": 0.9836,
+    "aupro_0.3": 0.9499,
+    "score_by_category": {
+      "bent": {
+        "mean": 2.7157,
+        "min": 2.2909,
+        "max": 2.9984
+      },
+      "color": {
+        "mean": 2.6617,
+        "min": 2.3881,
+        "max": 2.969
+      },
+      "flip": {
+        "mean": 2.9776,
+        "min": 2.7591,
+        "max": 3.2075
+      },
+      "good": {
+        "mean": 1.8118,
+        "min": 1.6533,
+        "max": 1.9702
+      },
+      "scratch": {
+        "mean": 2.4607,
+        "min": 1.9971,
+        "max": 3.0001
+      }
+    }
+  },
+  "thresholds": {
+    "lower": 1.8544477224349976,
+    "upper": 2.064654588699341
+  },
+  "decisions": {
+    "per_category": {
+      "bent": {
+        "CONFORMING": 0,
+        "REVIEW_REQUIRED": 0,
+        "NON_CONFORMING": 13
+      },
+      "color": {
+        "CONFORMING": 0,
+        "REVIEW_REQUIRED": 0,
+        "NON_CONFORMING": 11
+      },
+      "flip": {
+        "CONFORMING": 0,
+        "REVIEW_REQUIRED": 0,
+        "NON_CONFORMING": 12
+      },
+      "good": {
+        "CONFORMING": 8,
+        "REVIEW_REQUIRED": 3,
+        "NON_CONFORMING": 0
+      },
+      "scratch": {
+        "CONFORMING": 0,
+        "REVIEW_REQUIRED": 1,
+        "NON_CONFORMING": 11
+      }
+    },
+    "defect_escape_rate": 0.0,
+    "false_reject_rate": 0.0,
+    "review_rate": 0.0678,
+    "defects_flagged_rate": 1.0
+  },
+  "latency_ms_pytorch_local": {
+    "p50": 263.4,
+    "p95": 568.9
+  },
+  "per_image": [
+    {
+      "path": "test/bent/000.png",
+      "score": 2.8147
+    },
+    {
+      "path": "test/bent/001.png",
+      "score": 2.7597
+    },
+    {
+      "path": "test/bent/002.png",
+      "score": 2.99845
+    },
+    {
+      "path": "test/bent/003.png",
+      "score": 2.56236
+    },
+    {
+      "path": "test/bent/007.png",
+      "score": 2.29091
+    },
+    {
+      "path": "test/bent/008.png",
+      "score": 2.82125
+    },
+    {
+      "path": "test/bent/010.png",
+      "score": 2.74323
+    },
+    {
+      "path": "test/bent/016.png",
+      "score": 2.89767
+    },
+    {
+      "path": "test/bent/018.png",
+      "score": 2.63718
+    },
+    {
+      "path": "test/bent/019.png",
+      "score": 2.73421
+    },
+    {
+      "path": "test/bent/020.png",
+      "score": 2.72785
+    },
+    {
+      "path": "test/bent/021.png",
+      "score": 2.82525
+    },
+    {
+      "path": "test/bent/023.png",
+      "score": 2.4907
+    },
+    {
+      "path": "test/color/000.png",
+      "score": 2.59278
+    },
+    {
+      "path": "test/color/003.png",
+      "score": 2.83259
+    },
+    {
+      "path": "test/color/006.png",
+      "score": 2.67169
+    },
+    {
+      "path": "test/color/007.png",
+      "score": 2.96899
+    },
+    {
+      "path": "test/color/011.png",
+      "score": 2.91739
+    },
+    {
+      "path": "test/color/013.png",
+      "score": 2.70376
+    },
+    {
+      "path": "test/color/016.png",
+      "score": 2.40255
+    },
+    {
+      "path": "test/color/017.png",
+      "score": 2.40483
+    },
+    {
+      "path": "test/color/019.png",
+      "score": 2.38807
+    },
+    {
+      "path": "test/color/020.png",
+      "score": 2.92411
+    },
+    {
+      "path": "test/color/021.png",
+      "score": 2.47156
+    },
+    {
+      "path": "test/flip/001.png",
+      "score": 2.92844
+    },
+    {
+      "path": "test/flip/004.png",
+      "score": 2.91785
+    },
+    {
+      "path": "test/flip/005.png",
+      "score": 2.91855
+    },
+    {
+      "path": "test/flip/007.png",
+      "score": 3.04295
+    },
+    {
+      "path": "test/flip/008.png",
+      "score": 3.10131
+    },
+    {
+      "path": "test/flip/013.png",
+      "score": 3.10668
+    },
+    {
+      "path": "test/flip/014.png",
+      "score": 2.91608
+    },
+    {
+      "path": "test/flip/015.png",
+      "score": 3.2075
+    },
+    {
+      "path": "test/flip/017.png",
+      "score": 2.75912
+    },
+    {
+      "path": "test/flip/019.png",
+      "score": 3.0048
+    },
+    {
+      "path": "test/flip/021.png",
+      "score": 2.90878
+    },
+    {
+      "path": "test/flip/022.png",
+      "score": 2.91878
+    },
+    {
+      "path": "test/good/000.png",
+      "score": 1.82637
+    },
+    {
+      "path": "test/good/001.png",
+      "score": 1.72249
+    },
+    {
+      "path": "test/good/004.png",
+      "score": 1.66773
+    },
+    {
+      "path": "test/good/005.png",
+      "score": 1.85236
+    },
+    {
+      "path": "test/good/006.png",
+      "score": 1.83221
+    },
+    {
+      "path": "test/good/007.png",
+      "score": 1.97022
+    },
+    {
+      "path": "test/good/012.png",
+      "score": 1.85658
+    },
+    {
+      "path": "test/good/013.png",
+      "score": 1.95703
+    },
+    {
+      "path": "test/good/015.png",
+      "score": 1.78691
+    },
+    {
+      "path": "test/good/017.png",
+      "score": 1.80447
+    },
+    {
+      "path": "test/good/020.png",
+      "score": 1.65327
+    },
+    {
+      "path": "test/scratch/000.png",
+      "score": 1.99712
+    },
+    {
+      "path": "test/scratch/001.png",
+      "score": 2.21937
+    },
+    {
+      "path": "test/scratch/002.png",
+      "score": 2.44081
+    },
+    {
+      "path": "test/scratch/005.png",
+      "score": 2.28619
+    },
+    {
+      "path": "test/scratch/008.png",
+      "score": 3.00006
+    },
+    {
+      "path": "test/scratch/010.png",
+      "score": 2.36149
+    },
+    {
+      "path": "test/scratch/015.png",
+      "score": 2.97722
+    },
+    {
+      "path": "test/scratch/016.png",
+      "score": 2.47958
+    },
+    {
+      "path": "test/scratch/017.png",
+      "score": 2.50196
+    },
+    {
+      "path": "test/scratch/018.png",
+      "score": 2.79728
+    },
+    {
+      "path": "test/scratch/020.png",
+      "score": 2.22576
+    },
+    {
+      "path": "test/scratch/021.png",
+      "score": 2.24152
+    }
+  ]
+}

@@ -5,7 +5,9 @@ API will. Reports the score, the decision, latency over repeated runs and peak m
 
 Usage (from ml/):
     python scripts/infer.py --artifact models/<name> --image datasets/.../test/bent/000.png \
-        [--repeat 20] [--threads 1]
+        [--repeat 20] [--threads 1] [--output report.json]
+
+Set OPENBLAS_NUM_THREADS to the same value as --threads: it limits NumPy's BLAS threads.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import resource
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 import onnxruntime as ort
 from PIL import Image
@@ -28,6 +31,25 @@ from anomaly.scoring import PadimScorer, PatchCoreScorer
 
 def peak_rss_mb() -> float:
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+
+
+def container_limits() -> dict:
+    """CPU / memory limits and peak memory of this cgroup (Linux cgroup v2), when available.
+
+    The cgroup peak is what a host's out-of-memory killer enforces; it includes page cache.
+    """
+    root = Path("/sys/fs/cgroup")
+    try:
+        quota, period = (root / "cpu.max").read_text().split()
+        memory_max = (root / "memory.max").read_text().strip()
+        memory_peak = int((root / "memory.peak").read_text())
+    except (OSError, ValueError):
+        return {}
+    return {
+        "cpu_limit": None if quota == "max" else round(int(quota) / int(period), 3),
+        "memory_limit_mb": None if memory_max == "max" else int(memory_max) // 2**20,
+        "memory_peak_mb": memory_peak // 2**20,
+    }
 
 
 def load_artifact(directory: Path, threads: int):
@@ -57,7 +79,9 @@ def main() -> int:
     parser.add_argument("--image", type=Path, required=True)
     parser.add_argument("--repeat", type=int, default=10)
     parser.add_argument("--threads", type=int, default=1)
+    parser.add_argument("--output", type=Path, help="also write the JSON result to this file")
     args = parser.parse_args()
+    cv2.setNumThreads(args.threads)  # NumPy/BLAS threads: set OPENBLAS_NUM_THREADS
 
     start = time.perf_counter()
     manifest, embed, scorer = load_artifact(args.artifact, args.threads)
@@ -73,28 +97,29 @@ def main() -> int:
         prediction = predict(embed, scorer, tensor)
         latencies.append((time.perf_counter() - start) * 1000)
 
-    print(
-        json.dumps(
-            {
-                "model": manifest["name"],
-                "image": args.image.name,
-                "score": round(prediction.score, 5),
-                "decision": decide(prediction.score, thresholds),
-                "thresholds": manifest["thresholds"],
-                "model_load_seconds": round(load_seconds, 2),
-                "latency_ms": {
-                    "first": round(latencies[0], 1),
-                    "p50": round(float(np.percentile(latencies, 50)), 1),
-                    "p95": round(float(np.percentile(latencies, 95)), 1),
-                    "runs": len(latencies),
-                },
-                "peak_rss_mb": round(peak_rss_mb(), 1),
-                "onnxruntime": ort.__version__,
-                "threads": args.threads,
-            },
-            indent=2,
-        )
-    )
+    result = {
+        "model": manifest["name"],
+        "image": f"{args.image.parent.name}/{args.image.name}",
+        "score": round(prediction.score, 5),
+        "decision": decide(prediction.score, thresholds),
+        "thresholds": manifest["thresholds"],
+        "model_load_seconds": round(load_seconds, 2),
+        "latency_ms": {
+            "first": round(latencies[0], 1),
+            "p50": round(float(np.percentile(latencies, 50)), 1),
+            "p95": round(float(np.percentile(latencies, 95)), 1),
+            "runs": len(latencies),
+        },
+        "peak_rss_mb": round(peak_rss_mb(), 1),
+        "container": container_limits(),
+        "onnxruntime": ort.__version__,
+        "threads": args.threads,
+    }
+    text = json.dumps(result, indent=2)
+    print(text)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(text + "\n", encoding="utf-8")
     return 0
 
 

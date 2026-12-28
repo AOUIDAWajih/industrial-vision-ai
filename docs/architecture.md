@@ -10,7 +10,7 @@ components that are not implemented yet (see [development-progress.md](developme
 flowchart LR
     U[Browser<br/>React + TypeScript] -- REST / JSON --> API[FastAPI backend]
     API --> V[Image validation<br/>type, size, dimensions]
-    API --> INF[Inference service<br/>ONNX Runtime - planned]
+    API --> INF[Inference service<br/>ONNX Runtime + NumPy - planned]
     INF --> CV[CV post-processing<br/>mask, contours, measurements - planned]
     CV --> QR[Quality rules engine - planned]
     API --> DB[(PostgreSQL - planned)]
@@ -18,9 +18,9 @@ flowchart LR
     API --> PDF[PDF report generator - planned]
 
     subgraph Offline [ml/ - offline, not deployed]
-        DS[MVTec AD metal_nut] --> TR[Fit / train<br/>PyTorch, Anomalib]
-        TR --> EV[Evaluation<br/>AUROC, F1, latency]
-        TR --> EX[Export<br/>ONNX + memory bank + thresholds]
+        DS[MVTec AD metal_nut] --> TR[Fit<br/>PyTorch PatchCore / PaDiM]
+        TR --> EV[Evaluation<br/>AUROC, AUPRO, decisions]
+        EV --> EX[Export<br/>ONNX + memory bank + thresholds]
     end
     EX -. versioned model artifact .-> INF
 ```
@@ -57,17 +57,20 @@ deployment phase for host-specific configuration only.
     re-split; Ultralytics YOLO is also AGPL-3.0, a constraint for any commercial use.
   * Anomaly detection (PatchCore, PaDiM...): learns the appearance of normal parts only,
     and outputs a per-pixel anomaly map and an image score. It matches the data exactly.
-* **Decision.** Anomaly detection. PatchCore and PaDiM will be benchmarked (Anomalib,
-  Apache-2.0) with a light and a heavier backbone; the final choice balances measured
-  accuracy, memory footprint and CPU latency.
+* **Decision.** Anomaly detection. PatchCore and PaDiM were benchmarked with a light and
+  a heavier backbone, using our own PyTorch implementation rather than Anomalib (reasons
+  in [model.md](model.md)). Selected on validation with a rule fixed in advance:
+  **PatchCore, ResNet-18, 10 % coreset** (results in [model.md](model.md), sections 7-9).
 * **Consequence.** The model localises *anomalies*; it does not name defect types.
   The UI shows "surface anomaly" with an anomaly score, never a fake "confidence %".
 
 ### D2 - PyTorch for training only, ONNX Runtime in production
 
-The API image must stay small enough for low-memory CPU hosting. PyTorch plus a large
-backbone exceeds 1 GB of RAM. Training and fitting happen in `ml/`; the backend loads an
-exported ONNX feature extractor plus the PatchCore memory bank and runs on CPU.
+The API image must stay small enough for low-memory CPU hosting. Fitting and evaluation
+happen in `ml/` with PyTorch (2.45 GB image); the backend loads an exported ONNX feature
+extractor plus the PatchCore memory bank and scores in NumPy on CPU. Measured in phase 3
+with the selected model: about 200 MB of RAM for the inference process, in a 659 MB image
+without PyTorch, with outputs identical to PyTorch on validation images.
 
 ### D3 - Honest decision statuses
 
@@ -108,21 +111,31 @@ The development machine already runs another project on ports 3000, 8000 and 543
 
 The compose project is named `industrial-vision-ai`.
 
-### D6 - Persistence and hosting (open)
+### D6 - Persistence and hosting
 
 * Local development will use PostgreSQL in Docker.
-* Cloud database and object storage are not chosen yet. The existing Supabase account has
-  reached its free active-project limit, so alternatives (e.g. Neon + Cloudflare R2) will
-  be compared at deployment time.
-* Backend hosting must fit a CPU-only, memory-constrained budget; a cold start of a few
-  seconds is acceptable. Current provider limits will be verified before choosing.
+* Cloud database and object storage are not chosen yet (open). The existing Supabase
+  account has reached its free active-project limit, so alternatives (e.g. Neon +
+  Cloudflare R2) will be compared at deployment time.
+* **Backend hosting: free tier (Render Free: 0.1 CPU, 512 MB, sleeps after 15 minutes
+  without traffic), chosen by the user in phase 3** from measured figures: the selected
+  model fits in memory and analyses an image in about 5 to 7 s at 0.1 CPU (about 0.7 s at
+  0.5 CPU). Limits will be re-checked and latency re-measured on the real service at
+  deployment. Details in [model.md](model.md), section 9.
 
 ## 4. Licensing
 
 | Component | License | Impact |
 |---|---|---|
 | MVTec AD dataset | CC BY-NC-SA 4.0 | Non-commercial use only; attribution required; dataset never committed |
-| Anomalib (planned) | Apache-2.0 | Permissive |
+| PyTorch (fitting only, not deployed) | BSD-3-Clause, wheel bundles components under Apache-2.0, BSD, BSL-1.0, ISC, MIT, Zlib | Permissive |
+| torchvision (fitting only) | BSD-3-Clause | Permissive |
+| torchvision ImageNet weights (ResNet-18) | torchvision notes that pre-trained weights may carry terms from their training data (ImageNet) | Consistent with the non-commercial scope set by MVTec AD |
+| ONNX Runtime, onnxscript | MIT | Permissive |
+| ONNX, OpenCV | Apache-2.0 | Permissive |
+| NumPy, scikit-learn | BSD-3-Clause | Permissive |
+| Pillow | MIT-CMU | Permissive |
+| Anomalib (not used) | Apache-2.0 | Replaced by our own implementation |
 | FastAPI, Pydantic, React, Vite, Tailwind | MIT | Permissive |
 | Ultralytics YOLO (not used) | AGPL-3.0 | Not adopted |
 

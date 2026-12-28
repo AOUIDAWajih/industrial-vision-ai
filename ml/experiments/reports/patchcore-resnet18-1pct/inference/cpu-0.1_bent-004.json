@@ -1,0 +1,25 @@
+{
+  "model": "patchcore-resnet18-1pct",
+  "image": "bent/004.png",
+  "score": 2.7909,
+  "decision": "NON_CONFORMING",
+  "thresholds": {
+    "lower": 2.1296017169952393,
+    "upper": 2.2396013736724854
+  },
+  "model_load_seconds": 1.8,
+  "latency_ms": {
+    "first": 1698.9,
+    "p50": 1896.1,
+    "p95": 2498.7,
+    "runs": 8
+  },
+  "peak_rss_mb": 140.3,
+  "container": {
+    "cpu_limit": 0.1,
+    "memory_limit_mb": 512,
+    "memory_peak_mb": 109
+  },
+  "onnxruntime": "1.32.0",
+  "threads": 1
+}

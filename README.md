@@ -4,9 +4,9 @@ AI-powered visual quality inspection of industrial parts. Upload a photo of a me
 the system localises surface anomalies, measures them, applies configurable quality rules
 and returns a conformity decision with an explanation and a PDF report.
 
-> **Status: early development (phases 0-2 of 9 complete).** The foundation (API, web app,
-> Docker, CI) and the dataset study are done; no model has been fitted yet and the AI
-> engine is not integrated. Progress is tracked in
+> **Status: early development (phases 0-3 of 9 complete).** The foundation (API, web app,
+> Docker, CI), the dataset study and the anomaly detection model are done; the model is
+> not integrated in the API yet. Progress is tracked in
 > [docs/development-progress.md](docs/development-progress.md).
 >
 > This is a visual inspection prototype, **not a certified metrology system**. Physical
@@ -26,10 +26,11 @@ defect-free images only, then flags and localises anything that deviates from it
 | REST API with OpenAPI docs, health check | ✅ |
 | Web app shell with live API status | ✅ |
 | Image upload with server-side validation | ⏳ phase 5 |
-| Anomaly detection and localisation (heatmap, mask, boxes) | ⏳ phase 3 |
+| Anomaly detection model: score + heatmap, exported to ONNX (offline, `ml/`) | ✅ phase 3 |
+| Anomaly regions: mask, contours, boxes | ⏳ phase 4 |
 | Pixel measurements, optional calibration to millimetres | ⏳ phase 4 |
 | Configurable quality rules → CONFORMING / NON-CONFORMING / REVIEW REQUIRED | ⏳ phase 5 |
-| "Unsupported image" detection for out-of-distribution photos | ⏳ phase 3 |
+| "Unsupported image" detection for out-of-distribution photos | ⏳ phase 4 |
 | Inspection history and PDF reports | ⏳ phases 5-6 |
 | Public deployment | ⏳ phase 9 |
 
@@ -43,7 +44,7 @@ flowchart LR
     CV --> QR[Quality rules]
     API --> DB[(PostgreSQL)]
     API --> OS[(Object storage)]
-    ML[ml/ offline training<br/>PyTorch + Anomalib] -. exported model .-> INF
+    ML[ml/ offline fitting<br/>PyTorch PatchCore] -. exported model .-> INF
 ```
 
 Details and design decisions (why anomaly detection, why ONNX in production, how
@@ -53,7 +54,8 @@ thresholds are chosen without data leakage): [docs/architecture.md](docs/archite
 
 * **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router
 * **Backend:** Python 3.12, FastAPI, Pydantic
-* **AI / CV (planned):** PyTorch and Anomalib for training, ONNX Runtime for inference, OpenCV, NumPy
+* **AI / CV:** PyTorch for fitting (own PatchCore / PaDiM implementation), ONNX Runtime +
+  NumPy for inference (no PyTorch in production), OpenCV
 * **Data (planned):** PostgreSQL, SQLAlchemy, Alembic, object storage
 * **Quality:** pytest, ruff, Vitest, Testing Library, oxlint, GitHub Actions
 
@@ -98,9 +100,18 @@ docker compose run --rm --no-deps frontend npm run build
 ```
 
 ```bash
-# ML tooling (dataset scripts, later training) - separate compose profile
+# ML tooling - separate compose profile (CPU PyTorch image)
 docker compose run --rm ml ruff check .
 docker compose run --rm ml pytest
+```
+
+Reproducing the model (needs the dataset, see below; run from the repository root):
+
+```bash
+docker compose run --rm ml python scripts/fit.py --config patchcore-resnet18
+docker compose run --rm ml python scripts/evaluate.py --candidate patchcore-resnet18-10pct --stage validation
+docker compose run --rm ml python scripts/select_model.py
+docker compose run --rm ml python scripts/export_onnx.py --candidate patchcore-resnet18-10pct
 ```
 
 The same checks run in CI on every push.
@@ -123,17 +134,34 @@ Training images are defect-free only; defective images come with pixel masks, no
 
 *Images: MVTec AD (metal_nut), © MVTec Software GmbH, CC BY-NC-SA 4.0.*
 
-## Model and evaluation methodology
+## Model and results
 
-Full protocol in [docs/model.md](docs/model.md):
+Full protocol and results in [docs/model.md](docs/model.md).
 
-* PatchCore baseline (PaDiM as comparison), light and heavier backbones, CPU only.
-* Versioned split with no leakage: fit on 200 defect-free images, 20 held out for score
-  calibration, test set split in half - validation for thresholds, test for final metrics.
-* Image AUROC, pixel AUROC, AUPRO, precision / recall / F1 per defect type with bootstrap
-  confidence intervals, CPU latency and RAM.
+* **Protocol.** Versioned split with no leakage: fit on 200 defect-free images, 20 held
+  out for calibration, MVTec test set split in two - validation (56 images) for
+  thresholds and model choice, test (59 images) for final metrics only. Selection rule
+  fixed before evaluation; the test split was used once, for the selected model only.
+* **Candidates.** PatchCore with ResNet-18 and Wide-ResNet-50 (two coreset sizes each)
+  and PaDiM with ResNet-18. Selected: **PatchCore, ResNet-18, 10 % coreset** (40.6 MB).
+* **Decision.** Two thresholds on the anomaly score define a review band: CONFORMING,
+  REVIEW_REQUIRED or NON_CONFORMING. Missing a defect is treated as worse than asking a
+  person.
 
-No performance figure is published before it has been measured.
+Test results of the selected model (59 images: 11 good, 48 defective):
+
+| Image AUROC | Pixel AUROC | AUPRO (FPR ≤ 0.3) | Defects accepted | Good parts rejected | Manual review |
+|---:|---:|---:|---:|---:|---:|
+| 1.000 | 0.984 | 0.950 | 0 / 48 | 0 / 11 | 4 / 59 |
+
+These figures come from a small test set: zero errors on 11 good images still allows a
+real false-reject rate of up to 28.5 % (exact 95 % bound), and up to 7.4 % of defects
+missed for 0 / 48. They hold for MVTec conditions only (fixed camera, background and nut
+model).
+
+CPU cost without PyTorch (ONNX Runtime + NumPy, 1 thread, 512 MB limit): about 200 MB of
+RAM; 0.30-0.36 s per image at 1 CPU, 0.72-0.78 s at 0.5 CPU, 5.4-7.0 s at 0.1 CPU (the
+free hosting tier chosen for the demo).
 
 ## Known limitations
 

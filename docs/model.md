@@ -1,8 +1,9 @@
 # Model methodology
 
-Status: **phase 3 in progress.** Five candidates fitted and evaluated on `validation`;
-one selected (section 7). The `test` split has not been used yet. Every figure in this
-document comes from a run whose report is in [`ml/experiments/`](../ml/experiments/).
+Status: **phase 3 complete.** Five candidates fitted and evaluated on `validation`, one
+selected (section 7) and evaluated once on `test` (section 8), exported to ONNX and
+measured under hosting-like limits (section 9). Every figure in this document comes from a
+run whose report is in [`ml/experiments/`](../ml/experiments/).
 
 ## 1. Dataset - measured facts
 
@@ -55,10 +56,11 @@ Ground-truth mask statistics (fraction of the image covered, connected component
 | Reconstruction (autoencoders) | No | Heatmap | Medium | Generally weaker localisation, needs training |
 | Student-teacher / EfficientAD | No | Heatmap | Training needs a GPU to be practical | Out of scope on this CPU-only machine |
 
-**Baseline: PatchCore**, with PaDiM as a comparison. Two backbones will be benchmarked
+**Baseline: PatchCore**, with PaDiM as a comparison. Two backbones were benchmarked
 (a light ResNet-18 and the commonly used Wide-ResNet-50-2) to measure the trade-off
-between accuracy, memory-bank size, RAM and CPU latency. The final choice is made on
-validation results and on deployment constraints, then reported on the test split.
+between accuracy, memory-bank size, RAM and CPU latency. The choice was made on
+validation results with a rule fixed in advance, checked against deployment constraints,
+then reported on the test split (sections 7 to 9).
 
 PatchCore outputs an anomaly score per image and an anomaly map per pixel. It does **not**
 classify defect types; the UI therefore reports "surface anomaly".
@@ -198,7 +200,9 @@ Machine: Windows 11 host, Docker Desktop VM (CPU only, 8 threads), ML container 
 Two memory fixes were needed to stay within the container limit:
 * PatchCore selects the coreset on random projections of all patches (first pass over
   the images), then gathers only the selected full embeddings (second pass). The one-pass
-  version peaked at 1 152 MB with ResNet-18 and would not fit Wide-ResNet-50 in 2 GB.
+  version peaked at 1 152 MB with ResNet-18; with Wide-ResNet-50 its 204 800 × 1 536
+  float32 features alone take 1.2 GB, held twice while being concatenated, so it was not
+  run.
 * PaDiM accumulates its covariances in place and inverts them in chunks; the first version
   peaked at 2 028 MB, the container limit. A unit test checks the result against
   `numpy.cov` position by position.
@@ -235,9 +239,113 @@ AUPRO in that pool 0.9345, so `patchcore-resnet18-1pct` (0.9248) leaves the pool
 the three left, the smallest deployed model is **`patchcore-resnet18-10pct` (40.6 MB)**,
 against 107.0 and 215.0 MB for the Wide-ResNet-50 candidates.
 
-## 8. Next steps (phase 3)
+Before `test` was used, the selected model was exported and measured under hosting limits
+(section 9) to confirm it can be deployed, so that a deployment problem could not force a
+second model onto the test split.
 
-1. Export the selected model to ONNX + NumPy arrays, check ONNX Runtime against PyTorch,
-   and measure RAM and latency without PyTorch under hosting-like CPU and memory limits
-   (validation images only), before the `test` split is used.
-2. Run `test` once for the selected candidate and report the results here.
+## 8. Results on test (selected model, run once)
+
+Report: [`ml/experiments/reports/patchcore-resnet18-10pct/test.json`](../ml/experiments/reports/patchcore-resnet18-10pct/test.json).
+Thresholds from validation, unchanged: `lower` = 1.8544, `upper` = 2.0647. 59 images:
+11 good and 48 defective (13 bent, 11 color, 12 flip, 12 scratch).
+
+| Metric | Test |
+|---|---:|
+| Image AUROC | 1.000 (bootstrap 95 % CI degenerate, see below) |
+| Pixel AUROC | 0.9836 |
+| AUPRO (FPR ≤ 0.3) | 0.9499 |
+| Defects accepted as CONFORMING (escape rate) | 0 / 48 |
+| Good parts rejected as NON_CONFORMING (false reject rate) | 0 / 11 |
+| Sent to manual review (REVIEW_REQUIRED) | 4 / 59 (6.8 %): 3 good, 1 scratch |
+
+| Category | CONFORMING | REVIEW_REQUIRED | NON_CONFORMING |
+|---|---:|---:|---:|
+| good (11) | 8 | 3 | 0 |
+| bent (13) | 0 | 0 | 13 |
+| color (11) | 0 | 0 | 11 |
+| flip (12) | 0 | 0 | 12 |
+| scratch (12) | 0 | 1 | 11 |
+
+What these figures do and do not show:
+* Every defective test image scores above every good one (lowest defect 1.997,
+  `test/scratch/000.png`; highest good 1.970, `test/good/007.png`), hence an AUROC of 1.
+  The bootstrap interval collapses to [1.000, 1.000] whenever the sample is perfectly
+  separated: it does **not** mean the true AUROC is 1.
+* Zero errors on small samples still allow real error rates well above zero. Exact
+  (Clopper-Pearson) two-sided 95 % upper bounds: escape rate ≤ 7.4 % (0 / 48), false
+  reject rate ≤ 28.5 % (0 / 11). Eleven good images are too few to measure the false
+  reject rate precisely.
+* Test results are slightly better than validation ones (validation AUROC 0.996, review
+  band 5.4 %). With sets this small, such a difference is expected noise, not an
+  improvement.
+* The review band did its job: the four images closest to the boundary were sent to a
+  person instead of receiving a verdict.
+* Figures apply to MVTec conditions (fixed camera, background and nut model) at 256 × 256.
+  They are not comparable with papers that use all 115 test images or other
+  preprocessing. These metrics were computed without the out-of-distribution gate, which
+  does not exist yet.
+
+## 9. Deployment measurements (ONNX Runtime + NumPy, no PyTorch)
+
+**Export** ([`ml/scripts/export_onnx.py`](../ml/scripts/export_onnx.py)): PyTorch's
+`torch.export`-based ONNX exporter, opset 18, dynamic batch. The script runs ONNX Runtime
+and PyTorch on 10 validation images and fails if they disagree. Measured for the selected
+model: largest embedding difference 6.2 × 10⁻⁶ (embedding values up to 2.9), largest
+relative score difference 7.5 × 10⁻⁷, identical decisions. Artifact: `embedder.onnx`
+10.7 MB + `model.npz` 30.0 MB + `manifest.json` (preprocessing, thresholds, provenance,
+checksums, licence). Fitted artifacts are not committed (`ml/models/` is gitignored).
+
+**Benchmark** ([`ml/scripts/infer.py`](../ml/scripts/infer.py)) in the inference image
+([`ml/inference.Dockerfile`](../ml/inference.Dockerfile): ONNX Runtime, NumPy, OpenCV,
+Pillow; 659 MB, against 2.45 GB for the PyTorch image). Two validation images
+(`good/002`, `bent/004`), one thread (ONNX Runtime, OpenBLAS, OpenCV), 512 MB memory
+without swap, CPU limited by Docker, 8 runs per image after loading:
+
+```bash
+# From the repository root, after export_onnx.py has written ml/models/<candidate>/
+docker build -f ml/inference.Dockerfile -t industrial-vision-ai-infer:local ml
+docker run --rm --memory=512m --memory-swap=512m --cpus=0.1 \
+  -e OPENBLAS_NUM_THREADS=1 -v ./ml:/workspace/ml industrial-vision-ai-infer:local \
+  python scripts/infer.py --artifact models/patchcore-resnet18-10pct \
+  --image datasets/mvtec_ad/metal_nut/test/good/002.png --repeat 8 --threads 1
+```
+
+| Model | CPU limit | Load | Latency p50 | Latency p95 | Process peak RAM |
+|---|---:|---:|---:|---:|---:|
+| `patchcore-resnet18-10pct` (selected) | 0.1 | 4.3 - 4.6 s | 5.4 - 7.0 s | 9.3 - 9.9 s | 200 MB |
+| | 0.5 | 0.4 - 0.8 s | 0.72 - 0.78 s | 0.84 - 0.88 s | 199 MB |
+| | 1.0 | 0.2 s | 0.30 - 0.36 s | 0.32 - 0.46 s | 198 MB |
+| `patchcore-resnet18-1pct` (not selected, comparison) | 0.1 | 1.8 - 1.9 s | 1.30 - 1.90 s | 2.09 - 2.50 s | 140 MB |
+| | 0.5 | 0.2 s | 0.18 - 0.20 s | 0.22 - 0.28 s | 139 MB |
+| | 1.0 | 0.1 s | 0.07 - 0.09 s | 0.08 - 0.09 s | 139 MB |
+
+Ranges cover the two images. Reports: `ml/experiments/reports/<model>/inference/`. The
+feasibility check before the test run used this same setup, but its output was only
+printed (selected model: p50 4.9-7.0 s at 0.1 CPU, 0.69-0.74 s at 0.5 CPU, 0.28-0.29 s at
+1 CPU); the stored reports above were recorded right after the test run.
+* Memory fits a 512 MB instance: the process stays near 200 MB. The container's cgroup
+  peak, which also counts reclaimable page cache, ranged from 186 to 416 MB.
+* The nearest-neighbour search dominates the cost (1 024 patches × 20 480 bank entries ×
+  384 dimensions ≈ 8 × 10⁹ multiply-adds per image), hence the gap with the 1 % bank.
+  At 0.1 CPU, latency grows faster than the CPU share shrinks (quota throttling).
+* Docker CPU quotas on this PC only emulate a host: real latency will be measured on the
+  deployed service. The API will add image decoding, map rendering and HTTP overhead.
+
+**Hosting decision (user, 2026-12-28).** Presented with these figures, the user chose
+the free hosting tier (Render Free: 0.1 CPU, 512 MB, sleeps after 15 minutes without
+traffic) with the selected model unchanged, accepting about 5 to 7 s per analysis plus a
+wake-up delay after inactivity. The alternatives were the $7/month Starter instance
+(0.5 CPU, ~0.7 s per analysis) and the lighter 1 % model on the free tier, which would have
+required changing the selection rule. The same artifact runs faster on a larger instance
+without any re-validation if the budget changes.
+
+## 10. Next steps
+
+1. Phase 4: turn the anomaly map into regions (pixel threshold chosen on validation masks
+   only), contours, bounding boxes and areas; measurement rules.
+2. Out-of-distribution ("unsupported image") gate, moved from phase 3 to phase 4: it
+   needs out-of-distribution examples to be validated, and the test split must not be
+   reused to tune it. Planned signals: part segmentation against the dark background
+   (phase 4 image processing) and the share of patches far from the memory bank,
+   calibrated on `normal_holdout`.
+3. Phase 5: API integration; end-to-end latency and RAM measured on the real host.
