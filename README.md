@@ -27,10 +27,10 @@ defect-free images only, then flags and localises anything that deviates from it
 | Web app shell with live API status | ✅ |
 | Image upload with server-side validation | ⏳ phase 5 |
 | Anomaly detection model: score + heatmap, exported to ONNX (offline, `ml/`) | ✅ phase 3 |
-| Anomaly regions: mask, contours, boxes | ⏳ phase 4 |
-| Pixel measurements, optional calibration to millimetres | ⏳ phase 4 |
+| Anomaly regions: contours, boxes, areas (offline, `ml/`) | ✅ phase 4 |
+| Pixel measurements, optional calibration to millimetres (offline, `ml/`) | ✅ phase 4 |
 | Configurable quality rules → CONFORMING / NON-CONFORMING / REVIEW REQUIRED | ⏳ phase 5 |
-| "Unsupported image" detection for out-of-distribution photos | ⏳ phase 4 |
+| "Unsupported image" gate: framing, background, silhouette (offline, `ml/`) | ✅ phase 4 |
 | Inspection history and PDF reports | ⏳ phases 5-6 |
 | Public deployment | ⏳ phase 9 |
 
@@ -119,6 +119,8 @@ for candidate in patchcore-resnet18-10pct patchcore-resnet18-1pct \
 done
 docker compose run --rm ml python scripts/select_model.py
 docker compose run --rm ml python scripts/export_onnx.py --candidate patchcore-resnet18-10pct
+docker compose run --rm ml python scripts/evaluate_postprocessing.py \
+  --candidate patchcore-resnet18-10pct --stage validation
 ```
 
 The same checks run in CI on every push.
@@ -150,7 +152,8 @@ Full protocol and results in [docs/model.md](docs/model.md).
   thresholds and model choice, test (59 images) for final metrics only. Selection rule
   fixed before evaluation, with one documented correction of how its last tie-break was
   implemented (made before any Wide-ResNet-50 result; it changed the outcome). The test
-  split was used once, for the selected model only.
+  split was used once for the selected model, then once for the steps around it (phase 4),
+  each time with parameters committed beforehand.
 * **Candidates.** PatchCore with ResNet-18 and Wide-ResNet-50 (two coreset sizes each)
   and PaDiM with ResNet-18. Selected: **PatchCore, ResNet-18, 10 % coreset** (40.6 MB).
 * **Decision.** Two thresholds on the anomaly score define a review band: CONFORMING,
@@ -168,14 +171,22 @@ real false-reject rate of up to 28.5 % (exact 95 % bound), and up to 7.4 % of de
 missed for 0 / 48. They hold for MVTec conditions only (fixed camera, background and nut
 model).
 
-CPU cost without PyTorch (ONNX Runtime + NumPy, 1 thread, 512 MB limit): about 200 MB of
-RAM; 0.30-0.36 s per image at 1 CPU, 0.72-0.78 s at 0.5 CPU, 5.4-7.0 s at 0.1 CPU (the
-free hosting tier chosen for the demo).
+Complete pipeline on the same test images (support gate, ONNX model, decision, regions): no
+image refused, same decisions, and at least one region on the defect for the 48 defective
+images. The mean overlap with the annotated masks (IoU) is 0.77 for upside-down parts and
+0.41 to 0.52 for the other defects.
+
+CPU cost of that pipeline without PyTorch (1 thread, 512 MB limit): about 220 MB of RAM;
+0.25 s per image at 1 CPU, 0.6 s at 0.5 CPU, 6.7-6.9 s at 0.1 CPU (the free hosting tier
+chosen for the demo).
 
 ## Known limitations
 
 * The model is fitted on MVTec images (fixed camera, background and nut model). Photos
-  taken in other conditions are expected to be flagged as unsupported rather than judged.
+  with another framing or background are refused as unsupported. Exposure and sharpness are
+  not checked: a blurred photo of a good part was declared NON_CONFORMING in our checks.
+* The area of an anomalous region is not the size of the defect: on defective test images it
+  ranges from 0.2 to 6.9 times the annotated area. It shows where to look.
 * Anomaly detection localises deviations; it does not name defect types.
 * Measurements in millimetres require a calibration and remain estimates.
 

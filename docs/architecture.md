@@ -96,8 +96,8 @@ The data split and threshold protocol are specified in [model.md](model.md).
 
 Measurements are computed from the binarised anomaly mask (contours, bounding boxes,
 areas) independently of the model. They are reported in pixels by default, as the area of the
-*anomalous region*: it differs from the annotated defect area by a factor of up to 3 or
-more on validation images. Millimetres are shown only when the user provides a calibration,
+*anomalous region*: it differs from the annotated defect area by a factor of up to 7
+on test images. Millimetres are shown only when the user provides a calibration,
 either a scale or a photo of a defect-free reference part of known outer diameter taken with
 the same set-up, and are always labelled as estimates. The inspected part is never used as its
 own reference: a bent tab enlarges its enclosing circle by up to 10 %. MVTec images contain

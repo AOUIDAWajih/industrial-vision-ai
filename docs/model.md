@@ -296,12 +296,13 @@ What these figures do and do not show:
 * These metrics were computed with the PyTorch embedder; production uses the ONNX export.
   The largest relative score difference between the two, measured on validation images,
   is 7.5 × 10⁻⁷ (about 1.5 × 10⁻⁶ in score), while the test score closest to a threshold
-  is 0.0021 away from it (`test/good/005.png`, just below `lower`). The ONNX artifact would
-  therefore take the same decisions on the test images.
+  is 0.0021 away from it (`test/good/005.png`, just below `lower`). The ONNX artifact was
+  therefore expected to take the same decisions on the test images; phase 4 confirmed it on
+  all 59 (section 10).
 * Figures apply to MVTec conditions (fixed camera, background and nut model) at 256 × 256.
   They are not comparable with papers that use all 115 test images or other
-  preprocessing. These metrics were computed without the out-of-distribution gate, which
-  does not exist yet.
+  preprocessing. These metrics were computed without the support gate, added in phase 4;
+  it refuses none of these images (section 10).
 
 ## 9. Deployment measurements (ONNX Runtime + NumPy, no PyTorch)
 
@@ -449,6 +450,47 @@ bright, too dark (both sent to review) or blurred (declared NON_CONFORMING, scor
 good part is rejected as defective, and another object with a similar silhouette on a dark
 background would be scored.
 
+### Results on test (run once, parameters unchanged)
+
+Run after commit `0949f7a`, which froze the parameters. Report:
+[`postprocessing_test.json`](../ml/experiments/reports/patchcore-resnet18-10pct/postprocessing_test.json).
+
+* **Gate:** 0 / 59 images refused (exact two-sided 95 % upper bound: 6.1 %).
+* **Decisions:** identical to section 8 for the 59 images, now with the deployed ONNX artifact.
+* **Pixels:** F1 0.824, precision 0.803, recall 0.845.
+
+| Category | Images with a region on the defect | Mean IoU | Region area / annotated area: median (min - max) |
+|---|---:|---:|---:|
+| bent | 13 / 13 | 0.52 | 1.93 (0.83 - 2.20) |
+| color | 11 / 11 | 0.41 | 2.04 (1.17 - 6.92) |
+| flip | 12 / 12 | 0.77 | 0.97 (0.88 - 1.00) |
+| scratch | 12 / 12 | 0.48 | 1.10 (0.22 - 2.98) |
+
+* 67 of the 68 annotated regions are touched. Of 64 predicted regions on defective images, 6
+  touch no annotation. One of the 11 good images shows a region, and it is in the review band.
+* Areas are less faithful than on validation: median ratio about 2 for `bent` and `color`,
+  up to 6.9 for one `color` image. This confirms that a region area must not be presented as
+  a defect size.
+* On test, a minimum area of 128 map pixels would have removed 3 of the 6 false regions and
+  no real one, unlike on validation. The setting is **not** changed: doing so would tune it on
+  the test split.
+
+### Cost of the complete pipeline
+
+Same conditions as section 9 (1 thread, 512 MB, Docker CPU quotas, 8 runs per image).
+Reports: `inference/pipeline-cpu-*.json`.
+
+| CPU limit | Model only (phase 3) p50 | Complete pipeline p50 | Complete pipeline p95 |
+|---:|---:|---:|---:|
+| 0.1 | 5.4 - 7.0 s | 6.7 - 6.9 s | 7.2 - 7.8 s |
+| 0.5 | 0.72 - 0.78 s | 0.60 - 0.61 s | 0.65 - 0.67 s |
+| 1.0 | 0.30 - 0.36 s | 0.25 s | 0.26 - 0.28 s |
+
+The pipeline does more work than the model alone, so its lower figures at 0.5 and 1 CPU only
+show how much this shared machine varies between sessions. What can be concluded: the added
+steps are small next to that variation, and latency stays in the range accepted for the
+free tier. Process memory: 205 to 221 MB.
+
 ## 11. Next steps
 
 1. Phase 5: API integration; end-to-end latency and RAM measured on the real host. The
@@ -458,4 +500,5 @@ background would be scored.
    `cv2.setNumThreads(1)`, and one uvicorn worker. Under a 0.1 CPU quota, more threads
    only add throttling; a second worker would roughly double the ~200 MB footprint.
 2. Phase 9: deliver the model artifact (41 MB, gitignored like all fitted models) to the
-   host without committing it, for example as a release asset fetched at build time.
+   host without committing it. A private Hugging Face repository exists for this;
+   the weight files are not uploaded there yet.

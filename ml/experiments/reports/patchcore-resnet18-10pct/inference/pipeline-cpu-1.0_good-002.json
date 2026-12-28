@@ -1,0 +1,27 @@
+{
+  "model": "patchcore-resnet18-10pct",
+  "image": "good/002.png",
+  "decision": "CONFORMING",
+  "unsupported_reasons": [],
+  "score": 1.74998,
+  "regions": [],
+  "thresholds": {
+    "lower": 1.8544477224349976,
+    "upper": 2.064654588699341
+  },
+  "model_load_seconds": 0.14,
+  "latency_ms": {
+    "first": 257.3,
+    "p50": 249.1,
+    "p95": 260.8,
+    "runs": 8
+  },
+  "peak_rss_mb": 204.7,
+  "container": {
+    "cpu_limit": 1.0,
+    "memory_limit_mb": 512,
+    "memory_peak_mb": 198
+  },
+  "onnxruntime": "1.32.0",
+  "threads": 1
+}

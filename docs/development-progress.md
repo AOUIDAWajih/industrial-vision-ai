@@ -57,11 +57,26 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
   validated, and the test split must not be reused to tune it.
 - ➡️ Measurement on the real host moved to phase 5/9: it needs the inference API.
 
-## Phase 4 - Image processing and measurements ⏳
+## Phase 4 - Image processing and measurements ✅
 
-- ⏳ Pixel threshold on the anomaly map (validation masks only), regions, contours, boxes,
-  areas.
-- ⏳ Part segmentation and out-of-distribution gate ("unsupported image").
+- ✅ Part outline by distance to the background colour (an Otsu threshold cut dark stains out).
+- ✅ Support gate before the model: size, aspect ratio, background, part area, solidity,
+  centring; every refusal has a reason code. 0 / 276 calibration images refused.
+- ✅ Anomalous regions: contours, boxes, areas in original pixels. The pixel threshold is the
+  lower decision threshold, so an accepted image never shows a region.
+- ✅ Optional millimetre calibration from a defect-free reference part (estimates only).
+- ✅ Complete pipeline `ml/anomaly/pipeline.py`, ready to be called by the API; parameters
+  recorded in the manifest and checked at load time.
+- ✅ Bug found and fixed: the ONNX artifact accepted a validation defect whose score is exactly
+  the lower threshold (2.4e-7 rounding difference). A 1e-4 tolerance now sends such images to
+  review; no published decision changes.
+- ✅ Test split run once with frozen parameters: 0 / 59 refused, same 59 decisions as PyTorch,
+  a region on the defect for 48 / 48 defective images; region areas up to 6.9 times the
+  annotated area.
+- ✅ Full pipeline measured under hosting limits: 6.7-6.9 s at 0.1 CPU, about 220 MB.
+- ✅ Tests: ML 77 (pytest).
+- ➡️ Known limits: exposure and sharpness are not checked; millimetres cannot be validated on
+  MVTec AD.
 
 ## Phase 5 - Backend API + database (merged with phase 7) ⏳
 
@@ -100,4 +115,15 @@ Tests are written alongside each phase; this phase adds end-to-end Playwright co
 - Candidates evaluated on validation; selection rule applied; deployment feasibility
   checked on validation images before the single test run.
 - Hosting budget settled: free tier accepted with ~5-7 s per analysis.
+- Open questions: cloud database and object storage provider (phase 5/9).
+
+### 2026-12-28 - Phase 4
+
+- Support gate, part outline, regions, calibration and complete pipeline written, frozen on
+  validation (commit `0949f7a`), then evaluated once on test.
+- The deployed artifact is now compared with PyTorch on all validation images, not only on
+  the 10 images of the export check.
+- Model artifact: private Hugging Face repository created. It holds the model card and the
+  manifest; **the two weight files (41 MB) are not
+  uploaded yet** (they need a login on the development machine or a browser upload).
 - Open questions: cloud database and object storage provider (phase 5/9).

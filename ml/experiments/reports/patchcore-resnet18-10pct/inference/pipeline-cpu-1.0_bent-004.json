@@ -1,0 +1,38 @@
+{
+  "model": "patchcore-resnet18-10pct",
+  "image": "bent/004.png",
+  "decision": "NON_CONFORMING",
+  "unsupported_reasons": [],
+  "score": 2.72665,
+  "regions": [
+    {
+      "bbox": [
+        371.9,
+        49.2,
+        117.6,
+        98.4
+      ],
+      "area_px": 8367,
+      "peak_score": 2.5041
+    }
+  ],
+  "thresholds": {
+    "lower": 1.8544477224349976,
+    "upper": 2.064654588699341
+  },
+  "model_load_seconds": 0.13,
+  "latency_ms": {
+    "first": 280.6,
+    "p50": 252.7,
+    "p95": 279.6,
+    "runs": 8
+  },
+  "peak_rss_mb": 218.5,
+  "container": {
+    "cpu_limit": 1.0,
+    "memory_limit_mb": 512,
+    "memory_peak_mb": 211
+  },
+  "onnxruntime": "1.32.0",
+  "threads": 1
+}
