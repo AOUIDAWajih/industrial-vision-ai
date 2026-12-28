@@ -1,0 +1,319 @@
+{
+  "candidate": "patchcore-resnet18-10pct",
+  "fit": "patchcore-resnet18",
+  "coreset_ratio": 0.1,
+  "memory_bank_size": 20480,
+  "model_size_mb": 40.6,
+  "split_file": "metal_nut_v1.json",
+  "stage": "validation",
+  "threads": 8,
+  "normal_holdout_scores": {
+    "median": 1.7323,
+    "max": 1.8776
+  },
+  "decision_note": "In-sample: thresholds were chosen on these images (optimistic).",
+  "metrics": {
+    "images": 56,
+    "image_auroc": 0.996,
+    "image_auroc_95ci": [
+      0.98,
+      1.0
+    ],
+    "pixel_auroc": 0.9827,
+    "aupro_0.3": 0.9313,
+    "score_by_category": {
+      "bent": {
+        "mean": 2.7517,
+        "min": 2.4635,
+        "max": 3.0497
+      },
+      "color": {
+        "mean": 2.5586,
+        "min": 1.8544,
+        "max": 3.1951
+      },
+      "flip": {
+        "mean": 2.9672,
+        "min": 2.8002,
+        "max": 3.2441
+      },
+      "good": {
+        "mean": 1.7727,
+        "min": 1.5791,
+        "max": 2.0647
+      },
+      "scratch": {
+        "mean": 2.4633,
+        "min": 1.999,
+        "max": 2.8668
+      }
+    }
+  },
+  "thresholds": {
+    "lower": 1.8544477224349976,
+    "upper": 2.064654588699341
+  },
+  "decisions": {
+    "per_category": {
+      "bent": {
+        "CONFORMING": 0,
+        "REVIEW_REQUIRED": 0,
+        "NON_CONFORMING": 12
+      },
+      "color": {
+        "CONFORMING": 0,
+        "REVIEW_REQUIRED": 1,
+        "NON_CONFORMING": 10
+      },
+      "flip": {
+        "CONFORMING": 0,
+        "REVIEW_REQUIRED": 0,
+        "NON_CONFORMING": 11
+      },
+      "good": {
+        "CONFORMING": 10,
+        "REVIEW_REQUIRED": 1,
+        "NON_CONFORMING": 0
+      },
+      "scratch": {
+        "CONFORMING": 0,
+        "REVIEW_REQUIRED": 1,
+        "NON_CONFORMING": 10
+      }
+    },
+    "defect_escape_rate": 0.0,
+    "false_reject_rate": 0.0,
+    "review_rate": 0.0536,
+    "defects_flagged_rate": 1.0
+  },
+  "latency_ms_pytorch_local": {
+    "p50": 324.7,
+    "p95": 601.9
+  },
+  "per_image": [
+    {
+      "path": "test/bent/004.png",
+      "score": 2.72665
+    },
+    {
+      "path": "test/bent/005.png",
+      "score": 3.04966
+    },
+    {
+      "path": "test/bent/006.png",
+      "score": 2.5864
+    },
+    {
+      "path": "test/bent/009.png",
+      "score": 2.66497
+    },
+    {
+      "path": "test/bent/011.png",
+      "score": 2.93637
+    },
+    {
+      "path": "test/bent/012.png",
+      "score": 2.7523
+    },
+    {
+      "path": "test/bent/013.png",
+      "score": 2.7421
+    },
+    {
+      "path": "test/bent/014.png",
+      "score": 2.87595
+    },
+    {
+      "path": "test/bent/015.png",
+      "score": 2.50084
+    },
+    {
+      "path": "test/bent/017.png",
+      "score": 2.90435
+    },
+    {
+      "path": "test/bent/022.png",
+      "score": 2.46347
+    },
+    {
+      "path": "test/bent/024.png",
+      "score": 2.817
+    },
+    {
+      "path": "test/color/001.png",
+      "score": 2.32839
+    },
+    {
+      "path": "test/color/002.png",
+      "score": 2.79679
+    },
+    {
+      "path": "test/color/004.png",
+      "score": 1.85445
+    },
+    {
+      "path": "test/color/005.png",
+      "score": 2.39995
+    },
+    {
+      "path": "test/color/008.png",
+      "score": 2.98599
+    },
+    {
+      "path": "test/color/009.png",
+      "score": 2.99686
+    },
+    {
+      "path": "test/color/010.png",
+      "score": 2.44743
+    },
+    {
+      "path": "test/color/012.png",
+      "score": 2.57843
+    },
+    {
+      "path": "test/color/014.png",
+      "score": 3.19506
+    },
+    {
+      "path": "test/color/015.png",
+      "score": 2.31995
+    },
+    {
+      "path": "test/color/018.png",
+      "score": 2.24151
+    },
+    {
+      "path": "test/flip/000.png",
+      "score": 3.21369
+    },
+    {
+      "path": "test/flip/002.png",
+      "score": 2.80021
+    },
+    {
+      "path": "test/flip/003.png",
+      "score": 3.24408
+    },
+    {
+      "path": "test/flip/006.png",
+      "score": 2.96719
+    },
+    {
+      "path": "test/flip/009.png",
+      "score": 2.92036
+    },
+    {
+      "path": "test/flip/010.png",
+      "score": 2.87656
+    },
+    {
+      "path": "test/flip/011.png",
+      "score": 3.17117
+    },
+    {
+      "path": "test/flip/012.png",
+      "score": 2.82969
+    },
+    {
+      "path": "test/flip/016.png",
+      "score": 2.88801
+    },
+    {
+      "path": "test/flip/018.png",
+      "score": 2.87438
+    },
+    {
+      "path": "test/flip/020.png",
+      "score": 2.85429
+    },
+    {
+      "path": "test/good/002.png",
+      "score": 1.74998
+    },
+    {
+      "path": "test/good/003.png",
+      "score": 1.57915
+    },
+    {
+      "path": "test/good/008.png",
+      "score": 1.81497
+    },
+    {
+      "path": "test/good/009.png",
+      "score": 1.76037
+    },
+    {
+      "path": "test/good/010.png",
+      "score": 1.81643
+    },
+    {
+      "path": "test/good/011.png",
+      "score": 1.80604
+    },
+    {
+      "path": "test/good/014.png",
+      "score": 1.76906
+    },
+    {
+      "path": "test/good/016.png",
+      "score": 2.06465
+    },
+    {
+      "path": "test/good/018.png",
+      "score": 1.58682
+    },
+    {
+      "path": "test/good/019.png",
+      "score": 1.77973
+    },
+    {
+      "path": "test/good/021.png",
+      "score": 1.77229
+    },
+    {
+      "path": "test/scratch/003.png",
+      "score": 2.25357
+    },
+    {
+      "path": "test/scratch/004.png",
+      "score": 2.47436
+    },
+    {
+      "path": "test/scratch/006.png",
+      "score": 2.35973
+    },
+    {
+      "path": "test/scratch/007.png",
+      "score": 2.86678
+    },
+    {
+      "path": "test/scratch/009.png",
+      "score": 2.36717
+    },
+    {
+      "path": "test/scratch/011.png",
+      "score": 2.72207
+    },
+    {
+      "path": "test/scratch/012.png",
+      "score": 2.56688
+    },
+    {
+      "path": "test/scratch/013.png",
+      "score": 2.64597
+    },
+    {
+      "path": "test/scratch/014.png",
+      "score": 2.51562
+    },
+    {
+      "path": "test/scratch/019.png",
+      "score": 2.32531
+    },
+    {
+      "path": "test/scratch/022.png",
+      "score": 1.999
+    }
+  ]
+}

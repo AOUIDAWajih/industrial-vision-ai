@@ -1,0 +1,7 @@
+# Training / evaluation / export stack (CPU only). Installed on top of requirements-dev.txt.
+# The "+cpu" pins force the CPU wheels from the PyTorch index (the PyPI default is a CUDA build).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+torchvision==0.29.2+cpu
+onnx==1.24.0
+onnxruntime==1.32.0

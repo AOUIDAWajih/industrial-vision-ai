@@ -4,6 +4,8 @@
 line-length = 100
 target-version = "py312"
 extend-exclude = ["datasets", "models", "experiments/runs"]
+# scripts/ modules are imported by other scripts and tests: first-party for import sorting.
+src = [".", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "S", "SIM"]
@@ -14,4 +16,4 @@ select = ["E", "F", "I", "B", "UP", "N", "S", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts"]
+pythonpath = [".", "scripts"]

@@ -1,0 +1,51 @@
+{
+  "selected": "patchcore-resnet18-10pct",
+  "reason": "image AUROC 0.996 (best 0.998, tolerance 0.005); AUPRO 0.9313 (best in pool 0.9345); 3 candidate(s) equivalent, smallest model kept",
+  "validation_results": [
+    {
+      "candidate": "padim-resnet18",
+      "image_auroc": 0.9253,
+      "aupro_0.3": 0.9201,
+      "pixel_auroc": 0.9782,
+      "memory_bank_size": null,
+      "model_size_mb": 168.4,
+      "latency_ms_p50": 124.8
+    },
+    {
+      "candidate": "patchcore-resnet18-10pct",
+      "image_auroc": 0.996,
+      "aupro_0.3": 0.9313,
+      "pixel_auroc": 0.9827,
+      "memory_bank_size": 20480,
+      "model_size_mb": 40.6,
+      "latency_ms_p50": 324.7
+    },
+    {
+      "candidate": "patchcore-resnet18-1pct",
+      "image_auroc": 0.9939,
+      "aupro_0.3": 0.9248,
+      "pixel_auroc": 0.9818,
+      "memory_bank_size": 2048,
+      "model_size_mb": 13.6,
+      "latency_ms_p50": 136.3
+    },
+    {
+      "candidate": "patchcore-wide_resnet50_2-10pct",
+      "image_auroc": 0.996,
+      "aupro_0.3": 0.9345,
+      "pixel_auroc": 0.9888,
+      "memory_bank_size": 20480,
+      "model_size_mb": 215.0,
+      "latency_ms_p50": 1873.2
+    },
+    {
+      "candidate": "patchcore-wide_resnet50_2-1pct",
+      "image_auroc": 0.998,
+      "aupro_0.3": 0.9306,
+      "pixel_auroc": 0.9885,
+      "memory_bank_size": 2048,
+      "model_size_mb": 107.0,
+      "latency_ms_p50": 405.9
+    }
+  ]
+}

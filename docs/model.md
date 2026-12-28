@@ -1,8 +1,8 @@
 # Model methodology
 
-Status: **phase 2 complete (dataset study and protocol). No model has been fitted or
-evaluated yet; this document contains no performance figure.** Results will be added in
-phase 3 from actual evaluation runs.
+Status: **phase 3 in progress.** Five candidates fitted and evaluated on `validation`;
+one selected (section 7). The `test` split has not been used yet. Every figure in this
+document comes from a run whose report is in [`ml/experiments/`](../ml/experiments/).
 
 ## 1. Dataset - measured facts
 
@@ -63,6 +63,26 @@ validation results and on deployment constraints, then reported on the test spli
 PatchCore outputs an anomaly score per image and an anomaly map per pixel. It does **not**
 classify defect types; the UI therefore reports "surface anomaly".
 
+### Implementation: own PyTorch code instead of Anomalib
+
+The phase 2 plan was to benchmark with Anomalib. Phase 3 implements PatchCore and PaDiM
+directly in PyTorch ([`ml/anomaly/`](../ml/anomaly/)) instead:
+
+* **Production without PyTorch.** Only the frozen feature extractor is exported to ONNX;
+  the memory bank (PatchCore) or Gaussian parameters (PaDiM) are plain NumPy arrays scored
+  in NumPy. Fitting a new part type (planned "train on your own part" feature) then only
+  needs the ONNX extractor plus NumPy, which is not possible with Anomalib's
+  Lightning-based pipeline.
+* **Exact control of the protocol:** the versioned split, full-image resize (Anomalib's
+  PatchCore defaults include a centre crop, which this dataset rules out), raw scores
+  without built-in normalisation or thresholding.
+* **Dependencies:** Anomalib 2.9 pulls Lightning, Kornia, timm, FrEIA, pandas,
+  scikit-image and more into an environment that only needs PyTorch and torchvision.
+
+Trade-off: no third-party reference implementation is used. Correctness rests on unit
+tests of each component and on the evaluation itself; a cross-check against Anomalib on
+the same split remains possible later.
+
 ## 3. Data split (no leakage)
 
 Defined once in [`ml/splits/metal_nut_v1.json`](../ml/splits/metal_nut_v1.json) by
@@ -89,28 +109,135 @@ Rules:
 | Level | Metric | Why |
 |---|---|---|
 | Image | AUROC | Threshold-free ranking quality of the anomaly score |
-| Image | Precision, recall, F1 at the chosen thresholds; confusion per defect type | What the user actually experiences |
+| Image | Decisions per defect type (3 statuses), defect escape rate, false reject rate, review rate | What the user actually experiences |
 | Pixel | AUROC | Standard localisation metric |
 | Region | AUPRO (per-region overlap) | Pixel AUROC is dominated by large defects (`flip`); AUPRO weighs small regions fairly |
 | System | CPU latency per image (p50 / p95), peak RAM, artifact size | Deployment feasibility |
 
-## 5. From score to decision
+## 5. Protocol frozen before any evaluation
 
-* The raw score is normalised with the `normal_holdout` score distribution, so the UI can
-  show a comparable anomaly score instead of an arbitrary distance.
-* Two thresholds are selected on `validation`: below the lower one the image is
-  considered free of detected anomalies, above the upper one it is anomalous, and in
-  between it requires manual review. The exact selection criterion (target recall on
-  defects, tolerated false alarms on good parts) is fixed in phase 3 before looking at
-  `test`.
+Written before the first validation score was computed.
+
+**Preprocessing.** Full image resized to 256 × 256 (bilinear), ImageNet normalisation,
+no crop. Pixel metrics are computed at 256 × 256 (masks resized with nearest neighbour).
+
+**Candidates** ([`ml/anomaly/candidates.py`](../ml/anomaly/candidates.py)), backbones with
+torchvision `IMAGENET1K_V1` weights, seed 0:
+
+| Candidate | Features | Model |
+|---|---|---|
+| `patchcore-resnet18-10pct` | layer2 + layer3, 3×3 local average, 32 × 32 patches, 384-d | greedy coreset of 10 % of the 204 800 fit patches |
+| `patchcore-resnet18-1pct` | same | first 1 % of the same greedy order |
+| `patchcore-wide_resnet50_2-10pct` | same layers, 1536-d | 10 % coreset |
+| `patchcore-wide_resnet50_2-1pct` | same | 1 % coreset |
+| `padim-resnet18` | layer1-3 at 64 × 64, 100 random channels | Gaussian per position, ε = 0.01 |
+
+PaDiM with Wide-ResNet-50 is excluded: its 4 096 covariance matrices of 550 × 550 would need
+about 5 GB, more than the Docker memory available on the development machine.
+
+**Scores.** PatchCore: Euclidean distance of each patch to its nearest memory-bank patch.
+PaDiM: Mahalanobis distance to the position's Gaussian. Image score = highest patch score.
+Anomaly map = patch scores upsampled to 256 × 256 (bilinear) and smoothed (Gaussian, σ = 4).
+
+**Thresholds** ([`ml/anomaly/decision.py`](../ml/anomaly/decision.py)). With
+`g_max` = highest score of the 31 defect-free calibration images (`normal_holdout` +
+`validation/good`) and `d_min` = lowest score of the 45 defective validation images:
+`lower = min(g_max, d_min)`, `upper = max(g_max, d_min)`.
+
+| Score | Decision |
+|---|---|
+| `score < lower` | CONFORMING (no anomaly detected, not a proof of perfection) |
+| `lower ≤ score ≤ upper` | REVIEW_REQUIRED |
+| `score > upper` | NON_CONFORMING |
+
+On calibration images this accepts no defect and rejects no good part; the review band
+absorbs the overlap (or the margin when the two groups are separated). Missing a defect is
+treated as worse than asking for a manual review.
+
+**Selection** ([`ml/scripts/select_model.py`](../ml/scripts/select_model.py)), validation
+only: highest image AUROC; candidates within 0.005 of the best are equivalent, then highest
+AUPRO (same tolerance), then the smallest deployed model: float32 embedder weights plus
+scoring arrays, in MB (`model_size_mb` in each validation report).
+
+*Correction made during phase 3, before any Wide-ResNet-50 validation result existed* (the
+ResNet-18 results were already known): the first implementation of this last tie-break
+compared the number of memory-bank rows, which does not measure model size across backbones.
+The code was fixed to match the rule as written. This correction changes the outcome: with
+the row-count tie-break, `patchcore-wide_resnet50_2-1pct` (2 048 rows of 1 536-d, 107.0 MB)
+would have been selected over `patchcore-resnet18-10pct` (20 480 rows of 384-d, 40.6 MB).
+The ResNet-18 validation reports were regenerated to add `model_size_mb`; their per-image
+scores, thresholds, metrics and decisions are identical to the first run.
+
+**Test.** Only the selected candidate is evaluated on `test`, once, with the validation
+thresholds unchanged. Both are enforced in code: `evaluate.py --stage test` refuses any
+candidate other than the one in `selection.json`, and refuses to overwrite a test report.
+
+**Reported on test:** image AUROC with bootstrap 95 % CI, pixel AUROC, AUPRO (FPR ≤ 0.3),
+decisions per category, defect escape rate, false reject rate, review rate.
+
+## 6. From score to decision in the product
+
+* The raw score is a distance with no natural scale. The `normal_holdout` score statistics
+  are stored with the model so the UI can show a comparable anomaly index (phase 5).
 * An out-of-distribution gate, calibrated on `normal_holdout`, flags images that do not
   resemble the training conditions as **unsupported** instead of scoring them.
 
-## 6. Next steps (phase 3)
+## 7. Results on validation (phase 3)
 
-1. Add the training stack (PyTorch CPU, Anomalib) to the ML image, after checking versions
-   and licences.
-2. Fit PatchCore and PaDiM on `fit`, both backbones, full-image resize without cropping.
-3. Evaluate on `validation`, select configuration and thresholds, then run `test` once.
-4. Export the selected model to ONNX + memory bank; standalone inference script; measure
-   latency and RAM.
+Machine: Windows 11 host, Docker Desktop VM (CPU only, 8 threads), ML container limited to
+2 GB. Reports: `ml/experiments/reports/<candidate>/validation.json`.
+
+### Fitting cost (200 `fit` images)
+
+| Fit | Model | Fit time | Peak RAM (process) | Stored arrays |
+|---|---|---:|---:|---:|
+| `patchcore-resnet18` | bank 20 480 × 384 (10 % of 204 800 patches) | 189 s | 718 MB | 30.0 MB |
+| `patchcore-wide_resnet50_2` | bank 20 480 × 1 536 | 718 s (includes the one-time download of the ImageNet weights) | 865 MB | 120.0 MB |
+| `padim-resnet18` | 4 096 positions, 100 channels | 16 s | 988 MB | 157.8 MB |
+
+Two memory fixes were needed to stay within the container limit:
+* PatchCore selects the coreset on random projections of all patches (first pass over
+  the images), then gathers only the selected full embeddings (second pass). The one-pass
+  version peaked at 1 152 MB with ResNet-18 and would not fit Wide-ResNet-50 in 2 GB.
+* PaDiM accumulates its covariances in place and inverts them in chunks; the first version
+  peaked at 2 028 MB, the container limit. A unit test checks the result against
+  `numpy.cov` position by position.
+
+### Validation metrics (56 images: 11 good, 45 defective)
+
+| Candidate | Image AUROC [95 % CI] | Pixel AUROC | AUPRO (FPR ≤ 0.3) | Model (MB) | Review band, in-sample |
+|---|---:|---:|---:|---:|---:|
+| `patchcore-resnet18-10pct` | 0.9960 [0.980, 1.000] | 0.9827 | 0.9313 | 40.6 | 3/56 (5.4 %) |
+| `patchcore-resnet18-1pct` | 0.9939 [0.976, 1.000] | 0.9818 | 0.9248 | 13.6 | 4/56 (7.1 %) |
+| `patchcore-wide_resnet50_2-10pct` | 0.9960 [0.980, 1.000] | 0.9888 | 0.9345 | 215.0 | 3/56 (5.4 %) |
+| `patchcore-wide_resnet50_2-1pct` | 0.9980 [0.988, 1.000] | 0.9885 | 0.9306 | 107.0 | 2/56 (3.6 %) |
+| `padim-resnet18` | 0.9253 [0.822, 1.000] | 0.9782 | 0.9201 | 168.4 | 25/56 (44.6 %) |
+
+How to read this table:
+* **Escape rate and false reject rate are 0 for every candidate on validation by
+  construction**: the thresholds are chosen on these same images so that no defect falls
+  below `lower` and no calibration good part above `upper`. Only the size of the review
+  band is informative here. Real decision rates come from `test`.
+* With 56 images the confidence intervals overlap: the four PatchCore candidates are not
+  distinguishable by image AUROC. PaDiM scores lower (0.925, with a wide interval) and its
+  review band covers 45 % of the images, which makes it unusable as a decision tool here;
+  this is consistent with the concern of section 2 about position-wise statistics on
+  rotated parts.
+* PyTorch latencies recorded in the reports are indicative only and not used for any
+  decision: the same model measured p50 169 ms in one run and 325 ms in another on this
+  shared machine. Product latency is measured with ONNX Runtime under fixed CPU limits.
+
+### Selection
+
+Applying the rule of section 5 ([`ml/experiments/reports/selection.json`](../ml/experiments/reports/selection.json)):
+best image AUROC 0.998, so the pool at ≥ 0.993 holds the four PatchCore candidates; best
+AUPRO in that pool 0.9345, so `patchcore-resnet18-1pct` (0.9248) leaves the pool; among
+the three left, the smallest deployed model is **`patchcore-resnet18-10pct` (40.6 MB)**,
+against 107.0 and 215.0 MB for the Wide-ResNet-50 candidates.
+
+## 8. Next steps (phase 3)
+
+1. Export the selected model to ONNX + NumPy arrays, check ONNX Runtime against PyTorch,
+   and measure RAM and latency without PyTorch under hosting-like CPU and memory limits
+   (validation images only), before the `test` split is used.
+2. Run `test` once for the selected candidate and report the results here.

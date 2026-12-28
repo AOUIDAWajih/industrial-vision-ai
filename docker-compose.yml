@@ -51,6 +51,11 @@ services:
     profiles: ["ml"]
     build:
       context: ./ml
+    # The Docker VM is shared with other projects: cap memory so an out-of-memory
+    # error kills this container, not someone else's database.
+    mem_limit: ${ML_MEM_LIMIT:-2g}
+    environment:
+      PYTHONPATH: /workspace/ml
     volumes:
       - ./ml:/workspace/ml
       - ./docs:/workspace/docs

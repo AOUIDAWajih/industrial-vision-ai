@@ -2,6 +2,7 @@ import io
 import tarfile
 
 import pytest
+
 from prepare_dataset import UnsafeArchiveError, validate_members
 
 

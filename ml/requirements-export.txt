@@ -1,0 +1,2 @@
+# ONNX export with the torch.export-based exporter (default since PyTorch 2.9).
+onnxscript==0.7.2

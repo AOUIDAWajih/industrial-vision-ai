@@ -27,6 +27,7 @@ ml/datasets/*
 ml/models/*
 !ml/models/README.md
 ml/experiments/runs/
+ml/.cache/
 *.pt
 *.pth
 *.ckpt

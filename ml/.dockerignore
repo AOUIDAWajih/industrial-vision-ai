@@ -1,3 +1,4 @@
+.cache/
 datasets/
 models/
 experiments/runs/
