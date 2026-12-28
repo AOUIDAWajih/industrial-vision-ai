@@ -24,8 +24,8 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
+from anomaly.artifact import load_artifact
 from anomaly.pipeline import InspectionConfig, inspect_image
-from anomaly.scoring import PadimScorer, PatchCoreScorer
 
 
 def peak_rss_mb() -> float:
@@ -51,27 +51,6 @@ def container_limits() -> dict:
     }
 
 
-def load_artifact(directory: Path, threads: int):
-    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
-    options = ort.SessionOptions()
-    options.intra_op_num_threads = threads
-    options.inter_op_num_threads = 1
-    session = ort.InferenceSession(
-        str(directory / "embedder.onnx"), options, providers=["CPUExecutionProvider"]
-    )
-    input_name = session.get_inputs()[0].name
-
-    def embed(batch: np.ndarray) -> np.ndarray:
-        return session.run(None, {input_name: batch})[0]
-
-    with np.load(directory / "model.npz") as arrays:
-        if manifest["method"] == "patchcore":
-            scorer = PatchCoreScorer(arrays["memory_bank"])
-        else:
-            scorer = PadimScorer(arrays["mean"], arrays["inv_covariance"])
-    return manifest, embed, scorer
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the exported model on one image.")
     parser.add_argument("--artifact", type=Path, required=True)
@@ -83,7 +62,8 @@ def main() -> int:
     cv2.setNumThreads(args.threads)  # NumPy/BLAS threads: set OPENBLAS_NUM_THREADS
 
     start = time.perf_counter()
-    manifest, embed, scorer = load_artifact(args.artifact, args.threads)
+    artifact = load_artifact(args.artifact, args.threads)
+    manifest = artifact.manifest
     load_seconds = time.perf_counter() - start
     config = InspectionConfig.from_manifest(manifest)
 
@@ -93,7 +73,7 @@ def main() -> int:
     latencies = []
     for _ in range(max(args.repeat, 1)):
         start = time.perf_counter()
-        inspection = inspect_image(image, embed, scorer, config)
+        inspection = inspect_image(image, artifact.embed, artifact.scorer, config)
         latencies.append((time.perf_counter() - start) * 1000)
 
     result = {

@@ -23,12 +23,12 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from anomaly.artifact import load_artifact
 from anomaly.data import load_mask, load_split
 from anomaly.decision import CONFORMING, decide
 from anomaly.part import segment_part
 from anomaly.pipeline import UNSUPPORTED_IMAGE, InspectionConfig, inspect_image
 from anomaly.support import unsupported_reasons
-from infer import load_artifact
 from select_model import require_selected
 
 SWEEP = [round(1.60 + 0.05 * i, 2) for i in range(11)]
@@ -184,7 +184,8 @@ def main() -> int:
     require_selected(args.reports, args.candidate)
     report_dir = args.reports / args.candidate
     report_path = report_dir / f"postprocessing_{args.stage}.json"
-    manifest, embed, scorer = load_artifact(args.models / args.candidate, args.threads)
+    artifact = load_artifact(args.models / args.candidate, args.threads)
+    manifest, embed, scorer = artifact.manifest, artifact.embed, artifact.scorer
     config = InspectionConfig.from_manifest(manifest)
     if args.stage == "test":
         if report_path.exists():

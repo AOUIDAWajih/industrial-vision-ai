@@ -24,6 +24,7 @@ import onnx
 import onnxruntime as ort
 import torch
 
+from anomaly.artifact import sha256
 from anomaly.candidates import CANDIDATES, FIT_CONFIGS, FittedModel
 from anomaly.data import IMAGE_SIZE, IMAGENET_MEAN, IMAGENET_STD, load_image, load_split
 from anomaly.decision import DECISION_RULE, SCORE_RTOL, Thresholds, decide
@@ -31,7 +32,6 @@ from anomaly.embedders import build_embedder, torch_embed_fn
 from anomaly.inference import predict
 from anomaly.maps import GAUSSIAN_SIGMA
 from anomaly.pipeline import InspectionConfig
-from refresh_manifest import sha256
 
 LICENCE_NOTE = (
     "Fitted on MVTec AD (metal_nut), licensed CC BY-NC-SA 4.0 by MVTec Software GmbH. "

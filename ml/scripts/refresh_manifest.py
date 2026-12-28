@@ -10,29 +10,21 @@ Usage (from ml/):
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
+from anomaly.artifact import read_manifest
 from anomaly.decision import DECISION_RULE, Thresholds
 from anomaly.pipeline import InspectionConfig
 
 
-def sha256(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
 def refresh(directory: Path) -> dict:
-    path = directory / "manifest.json"
-    manifest = json.loads(path.read_text(encoding="utf-8"))
-    for name, recorded in manifest["files"].items():
-        if sha256(directory / name) != recorded["sha256"]:
-            raise SystemExit(f"{name} does not match the checksum recorded in {path}")
+    manifest = read_manifest(directory)
     config = InspectionConfig(Thresholds(**manifest["thresholds"]))
     manifest["decision_rule"] = DECISION_RULE
     manifest["postprocessing"] = config.postprocessing_manifest()
-    path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    text = json.dumps(manifest, indent=2) + "\n"
+    (directory / "manifest.json").write_text(text, encoding="utf-8")
     return manifest
 
 

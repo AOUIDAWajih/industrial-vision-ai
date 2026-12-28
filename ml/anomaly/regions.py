@@ -19,6 +19,8 @@ class Region:
     bbox: list[float]  # [x, y, width, height]
     contours: list[list[list[float]]]  # outer outline and holes: fill with the even-odd rule
     area_px: float  # holes excluded
+    length_px: float  # longer side of the smallest rotated rectangle around the region
+    width_px: float  # its shorter side
     peak: list[float]  # [x, y] of the highest anomaly value
     peak_score: float
 
@@ -53,12 +55,20 @@ def extract_regions(
         contours, _ = cv2.findContours(
             component.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE
         )
+        # Corners of the region's pixels, so that a one-pixel region has a size of one pixel.
+        ys, xs = np.nonzero(component)
+        corners = np.concatenate(
+            [np.stack([xs + dx, ys + dy], 1) for dx in (0, 1) for dy in (0, 1)]
+        )
+        _, sides, _ = cv2.minAreaRect((corners * scale).astype(np.float32))
         inside = np.where(component, anomaly_map, -np.inf)
         regions.append(
             Region(
                 bbox=(np.array([x, y, w, h]) * np.tile(scale, 2)).round(1).tolist(),
                 contours=[((c[:, 0] + 0.5) * scale - 0.5).round(1).tolist() for c in contours],
                 area_px=float(pixels * scale.prod()),
+                length_px=float(max(sides)),
+                width_px=float(min(sides)),
                 peak=peak_location(inside, width, height),
                 peak_score=float(inside.max()),
             )

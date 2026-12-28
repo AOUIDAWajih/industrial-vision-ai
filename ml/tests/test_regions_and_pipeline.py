@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 from test_part_and_support import cross
 
+from anomaly.artifact import ArtifactError
 from anomaly.decision import CONFORMING, NON_CONFORMING, REVIEW_REQUIRED, Thresholds
 from anomaly.maps import to_anomaly_map
 from anomaly.pipeline import UNSUPPORTED_IMAGE, InspectionConfig, inspect_image
@@ -45,6 +46,7 @@ def test_regions_are_scaled_separately_along_x_and_y():
 
     assert region.bbox == [160.0, 40.0, 80.0, 20.0]
     assert region.area_px == pytest.approx(80 * 20)
+    assert (region.length_px, region.width_px) == pytest.approx((80, 20), abs=0.01)
     assert region.peak == [201.5, 50.5]
     assert region.peak_score == 3.0
 
@@ -58,6 +60,15 @@ def test_holes_are_excluded_from_the_area_and_listed_as_contours():
 
     assert region.area_px == 40 * 40 - 20 * 20
     assert len(region.contours) == 2
+
+
+def test_length_follows_the_direction_of_a_diagonal_scratch():
+    anomaly_map = np.eye(100, dtype=np.float32)[10:90, 10:90]  # 80 pixels along the diagonal
+
+    (region,) = extract_regions(anomaly_map, 0.5, 80, 80)
+
+    assert region.length_px == pytest.approx(80 * 2**0.5, abs=0.1)
+    assert region.width_px == pytest.approx(2**0.5, abs=0.1)
 
 
 def test_regions_are_sorted_by_peak():
@@ -135,5 +146,5 @@ def test_manifest_round_trip_and_mismatch(tmp_path):
         InspectionConfig.from_manifest(refreshed)
 
     (tmp_path / "model.npz").write_bytes(b"tampered")
-    with pytest.raises(SystemExit, match="checksum"):
+    with pytest.raises(ArtifactError, match="checksum"):
         refresh(tmp_path)
