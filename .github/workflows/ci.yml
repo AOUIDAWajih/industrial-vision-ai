@@ -114,3 +114,17 @@ jobs:
       - run: docker build -f backend/Dockerfile --target prod -t iva-backend:ci .
       - run: docker build --target dev -t iva-frontend:ci frontend
       - run: docker build -f ml/inference.Dockerfile -t iva-infer:ci ml
+
+  # Vercel deploys the web app by itself. The API is deployed from here, once everything passed.
+  deploy-api:
+    name: Deploy the API
+    needs: [backend, ml, frontend, e2e, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - if: env.DEPLOY_HOOK != ''
+        run: curl -fsS -o /dev/null -X POST "$DEPLOY_HOOK&ref=$GITHUB_SHA"
+      - if: env.DEPLOY_HOOK == ''
+        run: echo "::notice::The RENDER_DEPLOY_HOOK secret is not set, so the API was not deployed."

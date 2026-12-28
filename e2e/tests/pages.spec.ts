@@ -6,6 +6,8 @@ import { expect, inspectSample, test, verdict } from './app'
 async function check(page: Page, name: string) {
   await expect(verdict(page)).toBeVisible()
   await expect(page.locator('main .animate-pulse')).toHaveCount(0)
+  // Contrast is judged on the final colours, not on a shade in the middle of a transition.
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()

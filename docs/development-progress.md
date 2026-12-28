@@ -98,13 +98,44 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
   rate limit, measurements on the real host.
 - ➡️ Deviations from the initial specification are listed in `docs/architecture.md`, section 4.
 
-## Phase 6 - Frontend ⏳
+## Phase 6 - Frontend ✅
 
-## Phase 8 - Testing and quality ⏳
+- ✅ Inspection bench: sample parts, file or phone camera, drag and drop, progress, wake-up of a
+  sleeping server.
+- ✅ Result: decision and reasons, score against the thresholds, photo / regions / heat map / mask
+  with zoom, measurements, PDF report, deletion.
+- ✅ Overview (statistics, trend, latest inspections), history with search and filters, tolerances
+  and calibration, model page with test results and limits.
+- ✅ Every figure comes from the API or from the committed evaluation reports; samples are labelled.
+- ✅ English and French, computer and phone; empty, loading and error states.
+- ✅ API additions: statistics, reason codes, time zones, test metrics.
+- ✅ Tests: frontend 42 (Vitest, Testing Library).
 
-Tests are written alongside each phase; this phase adds end-to-end Playwright coverage.
+## Phase 8 - Testing and quality ✅
 
-## Phase 9 - Deployment and CI/CD ⏳
+- ✅ Unit, API, image, inference, measurement, rule and PDF tests: backend 117, ML 79.
+- ✅ End-to-end: 14 Playwright tests drive a real browser, the API, PostgreSQL and the published
+  model: complete inspection, refusals, history, calibration, sleeping server, French phone.
+- ✅ Accessibility (axe, WCAG 2.2 AA rules) and horizontal overflow checked on every page, on
+  computer and phone.
+- ✅ Faults found while writing these tests and fixed: links placed inside an element declared as an
+  image, invisible file fields exposed to screen readers without a name, and the router's raw error
+  screen when the site is updated behind an open tab.
+- ✅ Linters: ruff (backend, ML), oxlint and the TypeScript compiler (frontend). All in CI.
+
+## Phase 9 - Deployment and CI/CD 🚧
+
+- ✅ Model published as a GitHub release, under the licence of the dataset; the image checks its
+  SHA-256.
+- ✅ Image storage in a private Vercel Blob store, request limits per visitor and per day.
+- ✅ Start of the production image reduced from 53-72 s to 30 s at 0.1 CPU.
+- ✅ Web app deployed on Vercel, updated at each push.
+- ✅ Render service created and configured, except its two secrets.
+- ✅ CI job that deploys the API once every test has passed ([deployment.md](deployment.md)).
+- ⏳ Secrets `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` in Render, `RENDER_DEPLOY_HOOK` in GitHub:
+  only the owner of the accounts can enter them.
+- ⏳ Checks on the public address: end-to-end tests, request limits against forged addresses, images
+  kept after a restart, wake-up time and speed of the real host.
 
 ---
 
@@ -151,3 +182,13 @@ Tests are written alongside each phase; this phase adds end-to-end Playwright co
   decoded, and connections are released before the response is sent.
 - Open questions: cloud database and object storage provider (phase 9); upload of the two weight
   files to the private model repository.
+
+### 2026-12-28 - Phases 6, 8 and 9
+
+- Web app designed, built and reviewed on screen in both languages; end-to-end tests added.
+- Hosting settled: Neon and Vercel Blob (no payment card), Render Free, Vercel. The model is
+  published as a public GitHub release, which replaces the private Hugging Face repository.
+- First CI run of the end-to-end tests: 13 of 14 passed. The contrast check had measured a colour in
+  the middle of a transition; it now waits for the end of the animations.
+- The public API does not run yet: its first deployment stopped, as intended, because no database
+  is configured.

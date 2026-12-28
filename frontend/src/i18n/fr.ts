@@ -138,6 +138,7 @@ export const fr = withFrenchSpaces<Messages>({
     title: 'Contrôler une pièce',
     welcome: 'Trouver ce qui ne va pas sur un écrou',
     lead: 'Donnez une photo de la pièce. Le modèle n’a jamais vu que des pièces saines, et montre où celle-ci diffère.',
+    addTitle: 'Ajoutez une photo de la pièce',
     dropTitle: 'Déposez une photo ici',
     dropOr: 'JPEG ou PNG, 10 Mo maximum',
     dropActive: 'Relâchez pour utiliser cette photo',

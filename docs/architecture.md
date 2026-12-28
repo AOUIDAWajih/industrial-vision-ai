@@ -1,8 +1,7 @@
 # Architecture
 
-This document describes the target architecture of Industrial Vision AI and records the
-main technical decisions, with their trade-offs. Sections marked *planned* describe
-components that are not implemented yet (see [development-progress.md](development-progress.md)).
+This document describes the architecture of Industrial Vision AI and records the main technical
+decisions, with their trade-offs.
 
 ## 1. Overview
 
@@ -37,15 +36,16 @@ explanation; it never changes what the model produced.
 | `backend/` | FastAPI service: `api` (HTTP) → `services` (workflow) → `repositories` (SQL), plus `reports` |
 | `ml/` | Offline research and fitting pipeline |
 | `ml/anomaly/` | Inference and post-processing package without PyTorch, shared with the API image |
-| `docs/` | Architecture, [API](api.md), [model](model.md), [calibration](calibration.md), progress |
-| `.github/workflows/` | CI pipeline |
+| `e2e/` | End-to-end tests in a real browser (Playwright) |
+| `docs/` | Architecture, [deployment](deployment.md), [API](api.md), [model](model.md), [calibration](calibration.md), progress |
+| `.github/workflows/` | Tests, then deployment of the API |
 
 **Deviation from the initial plan:** each Dockerfile lives next to the code it builds
 (`backend/Dockerfile`, `frontend/Dockerfile`) instead of `infrastructure/docker/`.
-`infrastructure/` will be created in the deployment phase for host-specific configuration only.
+There is no `infrastructure/` folder: the hosts need no other file than `frontend/vercel.json`.
 The backend image is built from the repository root because it needs `ml/anomaly/`;
-`backend/Dockerfile.dockerignore` lists the few files allowed in the context (54 kB), so neither
-the dataset nor the model can enter the image.
+`backend/Dockerfile.dockerignore` lists the few files allowed in the context (54 kB), so the dataset
+cannot enter the image. The model is downloaded from its release and checked (D7).
 
 ## 3. Technical decisions
 
@@ -130,9 +130,8 @@ The compose project is named `industrial-vision-ai`.
 * **Backend hosting: free tier (Render Free: 0.1 CPU, 512 MB, sleeps after 15 minutes
   without traffic), chosen by the user in phase 3** from measured figures: the selected
   model fits in memory and analyses an image in about 5 to 7 s at 0.1 CPU (about 0.7 s at
-  0.5 CPU). Through the complete API, a request takes 8 to 9 s and a cold start about one minute
-  ([api.md](api.md)). Limits will be re-checked and latency re-measured on the real service at
-  deployment. Details in [model.md](model.md), section 9.
+  0.5 CPU). Measurements of the complete API are in [api.md](api.md), the set-up in
+  [deployment.md](deployment.md).
 
 ### D7 - The API runs the same code as the evaluation
 
@@ -141,8 +140,9 @@ produced by the code that serves requests. `ml/scripts/check_api.py` proves it o
 on the 56 validation images, the decisions, regions and areas are identical to the published
 report, and scores differ by 5e-06 at most.
 
-The model files are mounted, never included in the image. Their checksums and the
-post-processing parameters are verified once, at startup.
+The model files are published as a GitHub release, under the licence of the dataset. The image
+downloads them at build time and refuses a different SHA-256; a cold start then depends on no
+other service. Checksums and post-processing parameters are verified again at startup.
 
 ### D8 - Private workspaces instead of accounts
 
@@ -179,9 +179,9 @@ The project owner accepts better alternatives, provided they are explained.
 | Optional `User` entity | `Workspace` | D8 |
 | `QualityRule`: one row per rule | One row of three tolerances per workspace | A fixed set of rules needs no rule engine |
 | Phases 5 and 7 separate | Merged | History and reports need the database |
-| Image storage in the cloud in phase 7 | Local folder, cloud adapter in phase 9 | The provider is not chosen yet (D6) |
+| Supabase suggested for the database and the images | Neon and Vercel Blob | The free Supabase account had no project left (D6) |
 | `app/cv/`, `app/ml/` in the backend | Shared package `ml/anomaly/` | One implementation (D7) |
-| Dashboard statistics | Phase 6 | Their shape depends on the screens |
+| One dashboard as home page | A first visit opens on the inspection bench | An empty dashboard shows nothing to a new visitor |
 | Hosting that does not sleep | Render Free | Chosen by the project owner for its cost (D6) |
 
 ## 5. Licensing
@@ -198,6 +198,10 @@ The project owner accepts better alternatives, provided they are explained.
 | Pillow | MIT-CMU | Permissive |
 | Anomalib (not used) | Apache-2.0 | Replaced by our own implementation |
 | FastAPI, Pydantic, SQLAlchemy, Alembic, React, Vite, Tailwind | MIT | Permissive |
+| TanStack Query, React Router, Recharts, vercel-blob | MIT | Permissive |
+| Lucide icons | ISC | Permissive |
+| Barlow and Barlow Semi Condensed fonts | OFL-1.1 | May be served with the app, not sold alone |
+| Playwright, axe-core (tests only) | Apache-2.0, MPL-2.0 | Not part of the deployed app |
 | python-multipart | Apache-2.0 | Permissive |
 | ReportLab (open-source toolkit) | BSD-3-Clause | Permissive |
 | psycopg 3 | LGPL-3.0 | Used unmodified as a separate package: no effect on the licence of this code |

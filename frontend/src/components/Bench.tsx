@@ -146,7 +146,7 @@ function Stage({ file, step, message, onChoose, onClear, onStart, onCancel }: St
   return (
     <section
       ref={stage}
-      aria-label={file ? t.inspect.preview : t.inspect.dropTitle}
+      aria-label={file ? t.inspect.preview : t.inspect.addTitle}
       className="on-stage scroll-mt-4 self-start overflow-hidden rounded-md bg-stage text-white"
       onDragOver={(event) => {
         event.preventDefault()
@@ -188,7 +188,16 @@ function Stage({ file, step, message, onChoose, onClear, onStart, onCancel }: St
             <div className="absolute inset-0 grid place-content-center justify-items-center gap-4 p-6 text-center">
               <ImageUp aria-hidden className="size-9 text-stage-soft" strokeWidth={1.5} />
               <div>
-                <p className="font-display text-2xl font-semibold">{over ? t.inspect.dropActive : t.inspect.dropTitle}</p>
+                <p className="font-display text-2xl font-semibold">
+                  {over ? (
+                    t.inspect.dropActive
+                  ) : (
+                    <>
+                      <span className="pointer-coarse:hidden">{t.inspect.dropTitle}</span>
+                      <span className="hidden pointer-coarse:inline">{t.inspect.addTitle}</span>
+                    </>
+                  )}
+                </p>
                 <p className="mt-1 text-stage-soft">{t.inspect.dropOr}</p>
               </div>
               <button type="button" className="button bg-white text-ink enabled:hover:bg-stage-soft" onClick={() => input.current?.click()}>

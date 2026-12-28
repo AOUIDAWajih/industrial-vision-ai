@@ -4,9 +4,10 @@ AI-powered visual quality inspection of industrial parts. Upload a photo of a me
 the system localises surface anomalies, measures them, applies configurable quality rules
 and returns a conformity decision with an explanation and a PDF report.
 
-> **Status: in development.** The model, the API, the database and the PDF reports work; the web
-> pages that use them are next (phase 6), then the public deployment (phase 9). Progress is
-> tracked in [docs/development-progress.md](docs/development-progress.md).
+![Result of an inspection: the scratch is outlined, measured and explained](docs/images/app-result.webp)
+
+> **Status.** The application is complete and tested; its public deployment is being set up
+> ([progress](docs/development-progress.md)).
 >
 > This is a visual inspection prototype, **not a certified metrology system**. Physical
 > dimensions are only shown when a valid calibration exists, and always as estimates.
@@ -20,44 +21,49 @@ defect-free images only, then flags and localises anything that deviates from it
 
 ## Features
 
-| Feature | Status |
-|---|---|
-| REST API with OpenAPI docs, health check | ✅ |
-| Web app shell with live API status | ✅ |
-| Image upload with server-side validation | ✅ API |
-| Anomaly detection: score, heatmap, located regions | ✅ API |
-| "Unsupported image" gate: framing, background, silhouette | ✅ API |
-| Measurements in pixels, and in millimetres with an optional calibration | ✅ API |
-| Configurable tolerances → CONFORMING / NON-CONFORMING / REVIEW REQUIRED | ✅ API |
-| Private inspection history, PDF reports | ✅ API |
-| Web pages for all of the above | ⏳ phase 6 |
-| Public deployment | ⏳ phase 9 |
+* **Inspection of a photo**, taken with a phone or chosen from the computer, or of one of the sample
+  parts. The server checks the file and refuses photos the model cannot judge, with advice.
+* **Decision** CONFORMING, NON-CONFORMING or REVIEW REQUIRED, with the reasons. What the model found
+  and what the quality rules decided are always shown apart.
+* **Evidence**: anomaly score against the two thresholds, outlined regions, heat map, mask, zoom.
+* **Measurements** in pixels, and in millimetres after a calibration on a reference part.
+* **Tolerances** set by the user: number, size and area of the anomalous regions.
+* **History** with search and filters, statistics, PDF report, deletion. Each browser has its own
+  private workspace, without an account.
+* **Model page** with the test results, their uncertainty and the known limits.
+* English and French, computer and phone, keyboard and screen reader (WCAG 2.2 AA rules checked by
+  axe on every page).
+
+<img src="docs/images/app-phone.webp" width="280" alt="The same result on a phone, in French">
+
+*Photographed parts in the screenshots: MVTec AD (metal_nut), © MVTec Software GmbH, CC BY-NC-SA 4.0.*
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    U[React app] -- REST --> API[FastAPI]
+    U[React app<br/>Vercel] -- REST --> API[FastAPI<br/>Render]
     API --> INF[ONNX Runtime inference]
     INF --> CV[Mask, contours, measurements]
     CV --> QR[Quality rules]
-    API --> DB[(PostgreSQL)]
-    API --> OS[(Image storage)]
+    API --> DB[(PostgreSQL<br/>Neon)]
+    API --> OS[(Images<br/>Vercel Blob)]
     ML[ml/ offline fitting<br/>PyTorch PatchCore] -. exported model .-> INF
 ```
 
 Details and design decisions (why anomaly detection, why ONNX in production, how
 thresholds are chosen without data leakage): [docs/architecture.md](docs/architecture.md).
 API behaviour and measured performance: [docs/api.md](docs/api.md). Millimetres and their limits:
-[docs/calibration.md](docs/calibration.md).
+[docs/calibration.md](docs/calibration.md). Hosting: [docs/deployment.md](docs/deployment.md).
 
 ## Tech stack
 
-* **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router
+* **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Recharts
 * **Backend:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, ReportLab
 * **AI / CV:** PyTorch for fitting (own PatchCore / PaDiM implementation), ONNX Runtime +
   NumPy for inference (no PyTorch in production), OpenCV
-* **Quality:** pytest, ruff, Vitest, Testing Library, oxlint, GitHub Actions
+* **Quality:** pytest, ruff, Vitest, Testing Library, oxlint, Playwright, axe, GitHub Actions
+* **Hosting:** Vercel, Render, Neon, all on free plans
 
 ## Getting started
 
@@ -117,6 +123,16 @@ docker compose run --rm ml ruff check .
 docker compose run --rm ml pytest
 ```
 
+```bash
+# End to end: a real browser, the API, the database and the published model
+docker compose up -d --wait
+docker compose build e2e
+docker compose run --rm --no-deps e2e
+```
+
+These checks run in CI on every push. The report of the end-to-end tests is written to
+`e2e/test-results/report/`.
+
 Reproducing the model selection (needs the dataset, see below; bash, from the repository
 root). This regenerates the committed validation reports and `selection.json` in
 `ml/experiments/reports/`; the test stage refuses to run again because its report exists.
@@ -134,8 +150,6 @@ docker compose run --rm ml python scripts/export_onnx.py --candidate patchcore-r
 docker compose run --rm ml python scripts/evaluate_postprocessing.py \
   --candidate patchcore-resnet18-10pct --stage validation
 ```
-
-The same checks run in CI on every push.
 
 ## Dataset
 
@@ -201,6 +215,13 @@ chosen for the demo).
   ranges from 0.2 to 6.9 times the annotated area. It shows where to look.
 * Anomaly detection localises deviations; it does not name defect types.
 * Measurements in millimetres require a calibration and remain estimates.
+
+* The free hosting is slow: 0.1 CPU, and the API sleeps after 15 minutes without a visitor.
+
+## Deployment
+
+The set-up, its limits and the continuous deployment are described in
+[docs/deployment.md](docs/deployment.md).
 
 ## Roadmap
 

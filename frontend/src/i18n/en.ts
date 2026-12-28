@@ -131,6 +131,7 @@ export const en = {
     title: 'Inspect a part',
     welcome: 'Find what is wrong with a metal nut',
     lead: 'Give a photo of the part. The model has only ever seen sound ones, and shows where this one differs.',
+    addTitle: 'Add a photo of the part',
     dropTitle: 'Drop a photo here',
     dropOr: 'JPEG or PNG, up to 10 MB',
     dropActive: 'Release to use this photo',
