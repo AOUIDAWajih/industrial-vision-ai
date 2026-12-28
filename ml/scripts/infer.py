@@ -1,7 +1,8 @@
 """Standalone inference on one image with an exported model - no PyTorch.
 
-Loads the ONNX feature extractor with ONNX Runtime and scores in NumPy, exactly as the
-API will. Reports the score, the decision, latency over repeated runs and peak memory.
+Loads the ONNX feature extractor with ONNX Runtime and runs the complete pipeline (support
+gate, NumPy scoring, decision, regions), exactly as the API will. Reports the decision, the
+regions, latency over repeated runs and peak memory.
 
 Usage (from ml/):
     python scripts/infer.py --artifact models/<name> --image datasets/.../test/bent/000.png \
@@ -23,9 +24,7 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-from anomaly.data import preprocess
-from anomaly.decision import Thresholds, decide
-from anomaly.inference import predict
+from anomaly.pipeline import InspectionConfig, inspect_image
 from anomaly.scoring import PadimScorer, PatchCoreScorer
 
 
@@ -86,22 +85,27 @@ def main() -> int:
     start = time.perf_counter()
     manifest, embed, scorer = load_artifact(args.artifact, args.threads)
     load_seconds = time.perf_counter() - start
-    thresholds = Thresholds(**manifest["thresholds"])
+    config = InspectionConfig.from_manifest(manifest)
 
-    with Image.open(args.image) as image:
-        tensor = preprocess(image, manifest["image_size"])
+    with Image.open(args.image) as opened:
+        image = opened.convert("RGB")
 
     latencies = []
     for _ in range(max(args.repeat, 1)):
         start = time.perf_counter()
-        prediction = predict(embed, scorer, tensor)
+        inspection = inspect_image(image, embed, scorer, config)
         latencies.append((time.perf_counter() - start) * 1000)
 
     result = {
         "model": manifest["name"],
         "image": f"{args.image.parent.name}/{args.image.name}",
-        "score": round(prediction.score, 5),
-        "decision": decide(prediction.score, thresholds),
+        "decision": inspection.status,
+        "unsupported_reasons": inspection.unsupported_reasons,
+        "score": None if inspection.score is None else round(inspection.score, 5),
+        "regions": [
+            {"bbox": r.bbox, "area_px": round(r.area_px), "peak_score": round(r.peak_score, 4)}
+            for r in inspection.regions
+        ],
         "thresholds": manifest["thresholds"],
         "model_load_seconds": round(load_seconds, 2),
         "latency_ms": {

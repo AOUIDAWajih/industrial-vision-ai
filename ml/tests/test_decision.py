@@ -53,3 +53,12 @@ def test_summary_reports_production_rates():
     assert summary["false_reject_rate"] == round(1 / 3, 4)
     assert summary["review_rate"] == round(2 / 6, 4)
     assert summary["defects_flagged_rate"] == round(2 / 3, 4)
+
+
+@pytest.mark.parametrize("deviation", [-1e-6, 0.0, 1e-6])
+def test_rounding_differences_never_decide_for_an_image_sitting_on_a_threshold(deviation):
+    """Thresholds are scores of calibration images: another runtime rounds them differently."""
+    thresholds = Thresholds(lower=1.8544477224349976, upper=2.064654588699341)
+
+    assert decide(thresholds.lower * (1 + deviation), thresholds) == REVIEW_REQUIRED
+    assert decide(thresholds.upper * (1 + deviation), thresholds) == REVIEW_REQUIRED

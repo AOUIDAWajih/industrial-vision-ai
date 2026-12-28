@@ -11,7 +11,7 @@ flowchart LR
     U[Browser<br/>React + TypeScript] -- REST / JSON --> API[FastAPI backend]
     API --> V[Image validation<br/>type, size, dimensions]
     API --> INF[Inference service<br/>ONNX Runtime + NumPy - planned]
-    INF --> CV[CV post-processing<br/>mask, contours, measurements - planned]
+    INF --> CV[CV post-processing<br/>gate, regions, measurements - written, not yet in the API]
     CV --> QR[Quality rules engine - planned]
     API --> DB[(PostgreSQL - planned)]
     API --> OS[(Object storage<br/>images, reports - planned)]
@@ -81,9 +81,10 @@ The API returns one of: `CONFORMING`, `NON_CONFORMING`, `REVIEW_REQUIRED`, or
 * Thresholds are chosen on a validation half of the MVTec test split (stratified by
   defect type); metrics are reported on the other, untouched half. Using the test split
   for both would be data leakage.
-* An out-of-distribution gate rejects images that do not resemble the training
-  conditions (MVTec uses a fixed camera, background and nut model). A phone photo of a
-  different nut must not receive a confident verdict.
+* A support gate refuses images that do not resemble the capture conditions (MVTec uses a
+  fixed camera, background and nut model). It checks framing, background and silhouette
+  before the model runs, and returns the reasons. It does not check exposure or sharpness
+  (limits in [model.md](model.md), section 10).
 * "No anomaly detected" never means "the part is perfect".
 * Some anomalies are *logical* rather than local: a `flip` (part upside down) is annotated
   as the whole part. Rules therefore combine the image-level score with region
@@ -94,10 +95,13 @@ The data split and threshold protocol are specified in [model.md](model.md).
 ### D4 - Measurement policy
 
 Measurements are computed from the binarised anomaly mask (contours, bounding boxes,
-areas) independently of the model. They are reported in pixels by default. Millimetres
-are shown only when the user provides a calibration (for example the known outer size of
-the nut, detected from its contour), and are always labelled as estimates. MVTec images
-contain no reference object, so calibrated measurements cannot be validated on them.
+areas) independently of the model. They are reported in pixels by default, as the area of the
+*anomalous region*: it differs from the annotated defect area by a factor of up to 3 or
+more on validation images. Millimetres are shown only when the user provides a calibration,
+either a scale or a photo of a defect-free reference part of known outer diameter taken with
+the same set-up, and are always labelled as estimates. The inspected part is never used as its
+own reference: a bent tab enlarges its enclosing circle by up to 10 %. MVTec images contain
+no reference object, so calibrated measurements cannot be validated on them.
 
 ### D5 - Local development ports
 

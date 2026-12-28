@@ -13,6 +13,11 @@ Criterion, fixed before any validation score was computed:
 With this rule no calibration defect is accepted and no calibration good part is rejected;
 the review band absorbs the uncertainty. Both thresholds come from small samples, so they
 are re-evaluated on the untouched test split.
+
+Each threshold is by construction the exact score of one calibration image, so rounding
+differences between runtimes (PyTorch, ONNX Runtime, another CPU) could push that image to the
+wrong side. `decide` therefore widens the review band by SCORE_RTOL on both sides. Found in
+phase 4: the ONNX artifact scored `test/color/004.png` 2.4e-7 below `lower` and accepted it.
 """
 
 from __future__ import annotations
@@ -25,6 +30,12 @@ CONFORMING = "CONFORMING"
 REVIEW_REQUIRED = "REVIEW_REQUIRED"
 NON_CONFORMING = "NON_CONFORMING"
 DECISIONS = (CONFORMING, REVIEW_REQUIRED, NON_CONFORMING)
+
+SCORE_RTOL = 1e-4  # relative score difference tolerated between runtimes (checked at export)
+DECISION_RULE = (
+    f"score < lower * (1 - {SCORE_RTOL}): CONFORMING; "
+    f"score > upper * (1 + {SCORE_RTOL}): NON_CONFORMING; otherwise REVIEW_REQUIRED"
+)
 
 
 @dataclass(frozen=True)
@@ -46,9 +57,9 @@ def select_thresholds(
 
 
 def decide(score: float, thresholds: Thresholds) -> str:
-    if score < thresholds.lower:
+    if score < thresholds.lower * (1 - SCORE_RTOL):
         return CONFORMING
-    if score > thresholds.upper:
+    if score > thresholds.upper * (1 + SCORE_RTOL):
         return NON_CONFORMING
     return REVIEW_REQUIRED
 

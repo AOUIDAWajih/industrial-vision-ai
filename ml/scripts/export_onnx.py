@@ -15,7 +15,6 @@ Usage (from ml/):
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,25 +26,18 @@ import torch
 
 from anomaly.candidates import CANDIDATES, FIT_CONFIGS, FittedModel
 from anomaly.data import IMAGE_SIZE, IMAGENET_MEAN, IMAGENET_STD, load_image, load_split
-from anomaly.decision import Thresholds, decide
+from anomaly.decision import DECISION_RULE, SCORE_RTOL, Thresholds, decide
 from anomaly.embedders import build_embedder, torch_embed_fn
 from anomaly.inference import predict
 from anomaly.maps import GAUSSIAN_SIGMA
+from anomaly.pipeline import InspectionConfig
+from refresh_manifest import sha256
 
 LICENCE_NOTE = (
     "Fitted on MVTec AD (metal_nut), licensed CC BY-NC-SA 4.0 by MVTec Software GmbH. "
     "This artifact is derived from that dataset: non-commercial use only, with attribution, "
     "under the same licence. The source code of this project is MIT-licensed."
 )
-SCORE_RTOL = 1e-4  # relative tolerance between PyTorch and ONNX Runtime image scores
-
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def export_embedder(embedder: torch.nn.Module, path: Path, opset: int) -> None:
@@ -150,9 +142,8 @@ def main() -> int:
         "score": "image score = highest patch score",
         "anomaly_map": {"upsampling": "bilinear to input size", "gaussian_sigma": GAUSSIAN_SIGMA},
         "thresholds": thresholds.to_dict(),
-        "decision_rule": (
-            "score < lower: CONFORMING; score > upper: NON_CONFORMING; otherwise REVIEW_REQUIRED"
-        ),
+        "decision_rule": DECISION_RULE,
+        "postprocessing": InspectionConfig(thresholds).postprocessing_manifest(),
         "normal_holdout_scores": validation["normal_holdout_scores"],
         "validation_metrics": {
             k: validation["metrics"][k]

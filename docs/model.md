@@ -120,7 +120,8 @@ Rules:
 
 Written before the first validation score was computed. Two later additions, both made in
 phase 3 and marked *(added in phase 3)*, concern how the last tie-break is measured and
-how the single use of the test split is enforced.
+how the single use of the test split is enforced. A third, *(added in phase 4)*, is a
+numerical tolerance on the thresholds that changes no published decision.
 
 **Preprocessing.** Full image resized to 256 × 256 (bilinear), ImageNet normalisation,
 no crop. Pixel metrics are computed at 256 × 256 (masks resized with nearest neighbour).
@@ -154,6 +155,14 @@ Anomaly map = patch scores upsampled to 256 × 256 (bilinear) and smoothed (Gaus
 | `lower ≤ score ≤ upper` | REVIEW_REQUIRED |
 | `score > upper` | NON_CONFORMING |
 
+*(Added in phase 4:)* the comparisons carry a relative tolerance of 10⁻⁴ that widens the
+review band on both sides (`SCORE_RTOL`). Reason: `lower` is exactly the PyTorch score of one
+validation defect (`test/color/004.png`), and the ONNX artifact scored it 2.4 × 10⁻⁷ lower,
+so the deployed pipeline accepted a defect that the evaluation had sent to review. The
+export check had missed it because it compared 10 images only. The tolerance is the one
+already allowed between runtimes at export; no decision published in sections 7 and 8
+changes, and the validation stage of section 10 now compares every decision with PyTorch.
+
 On calibration images this accepts no defect and rejects no good part; the review band
 absorbs the overlap (or the margin when the two groups are separated). Missing a defect is
 treated as worse than asking for a manual review.
@@ -185,8 +194,8 @@ decisions per category, defect escape rate, false reject rate, review rate.
 
 * The raw score is a distance with no natural scale. The `normal_holdout` score statistics
   are stored with the model so the UI can show a comparable anomaly index (phase 5).
-* An out-of-distribution gate, calibrated on `normal_holdout`, flags images that do not
-  resemble the training conditions as **unsupported** instead of scoring them.
+* A support gate flags images that do not resemble the capture conditions as
+  **unsupported** instead of scoring them (section 10).
 
 ## 7. Results on validation (phase 3)
 
@@ -348,20 +357,105 @@ wake-up delay after inactivity. The alternatives were the $7/month Starter insta
 required changing the selection rule. The same artifact runs faster on a larger instance
 without any re-validation if the budget changes.
 
-## 10. Next steps
+## 10. Steps around the model (phase 4)
 
-1. Phase 4: turn the anomaly map into regions (pixel threshold chosen on validation masks
-   only), contours, bounding boxes and areas; measurement rules.
-2. Out-of-distribution ("unsupported image") gate, moved from phase 3 to phase 4: it
-   needs out-of-distribution examples to be validated, and the test split must not be
-   reused to tune it. Planned signals: part segmentation against the dark background
-   (phase 4 image processing) and the share of patches far from the memory bank,
-   calibrated on `normal_holdout`.
-3. Phase 5: API integration; end-to-end latency and RAM measured on the real host. The
+Pipeline run by the API ([`ml/anomaly/pipeline.py`](../ml/anomaly/pipeline.py)): support
+gate → model → decision → regions. All parameters are recorded in the artifact's manifest, and
+loading fails if they differ from the code. Report:
+[`postprocessing_validation.json`](../ml/experiments/reports/patchcore-resnet18-10pct/postprocessing_validation.json),
+produced with the exported ONNX artifact.
+
+### Protocol, frozen before the test split was used
+
+**Part outline** ([`part.py`](../ml/anomaly/part.py)). Background colour = median of a thin
+frame along the image border; a pixel belongs to the part when a channel differs from it by
+more than 12 grey levels (image at 700 px, Gaussian blur σ = 2). A global Otsu threshold was
+tried first and rejected: it cut dark blue stains out of the part (measured area down to 32 %
+of the image instead of 52 %). The silhouette includes the central hole.
+
+**Support gate** ([`support.py`](../ml/anomaly/support.py)). Framing and background only,
+before the model, so a wrong upload is refused without paying for an inference:
+
+| Check | Limit | Range on the 276 `fit`, `normal_holdout`, `validation` images |
+|---|---|---|
+| Shorter side | ≥ 256 px (model input) | 700 px |
+| Aspect ratio | ≤ 1.1 | 1.0 |
+| Background brightest channel | ≤ 60 | 28 - 32 |
+| Background deviation along the border | ≤ 8 | 0.9 - 2.4 |
+| Part area / image area | 0.40 - 0.65 | 0.516 - 0.550 |
+| Solidity (area / convex hull) | 0.70 - 0.96 | 0.870 - 0.913 |
+| Offset from the image centre | ≤ 0.08 | 0.001 - 0.016 |
+
+The limits are wide margins set by judgement around these ranges. Two signals were
+considered and dropped:
+* *Patch distances to the memory bank* (planned in phase 3): on `flip` parts the median
+  patch score reaches 1.79, against 1.30 to 2.66 on the out-of-domain images tried. A bound
+  that spares upside-down parts adds nothing to the geometric checks.
+* *Part touching the border, enclosing diameter*: a real `bent` part does both.
+
+**Pixel threshold** = `lower` (1.8544), no new parameter. The anomaly map is a weighted
+average of patch scores, so it never exceeds the image score: an image accepted as CONFORMING
+cannot show a region. The threshold maximising pixel F1 on validation (0.818 at 1.80) would
+break this guarantee for a gain of 0.001 (0.817 at `lower`).
+
+**Regions** ([`regions.py`](../ml/anomaly/regions.py)). Connected components of the map above
+the threshold, computed at 256 × 256 then expressed in original pixels: contours (holes
+included), bounding box, area without holes, peak. No minimum area: on validation, filters up
+to 256 map pixels removed none of the 4 false regions, and one real region from 64 pixels.
+When a suspicious image has no region, the pipeline returns the map's highest point, flagged as
+not localised, and no box.
+
+**Millimetres** ([`calibration.py`](../ml/anomaly/calibration.py)). Optional. The scale comes
+from a defect-free reference part of known diameter photographed with the same set-up, never
+from the inspected part: a bent tab enlarges the enclosing circle by up to 10 %. Values are
+estimates; MVTec AD has no physical dimension, so their accuracy cannot be validated here.
+
+**Test.** `evaluate_postprocessing.py --stage test` runs once, after these parameters are
+committed. It refuses to run if the parameters differ from the validation report or if a
+test report exists. The model's own test report (section 8) is left untouched. If the gate
+refuses a test image, it is reported and the limits are not adjusted.
+
+### Results on validation
+
+In-sample: the threshold and limits were chosen with these images.
+
+* **Gate:** 0 / 276 images refused.
+* **Decisions:** identical to the PyTorch evaluation on the 56 images.
+* **Pixels** (76 images: `normal_holdout` + `validation`): F1 0.817, precision 0.807, recall
+  0.826. `flip` masks, about half of the image each, dominate these pooled figures; the table
+  is more informative.
+
+| Category | Images with a region on the defect | Mean IoU | Region area / annotated area: median (min - max) |
+|---|---:|---:|---:|
+| bent | 12 / 12 | 0.56 | 1.45 (1.09 - 3.00) |
+| color | 10 / 11 | 0.43 | 1.49 (0.00 - 3.43) |
+| flip | 11 / 11 | 0.77 | 0.95 (0.88 - 0.99) |
+| scratch | 11 / 11 | 0.40 | 1.20 (0.12 - 2.82) |
+
+* 61 of the 63 annotated regions are touched. Of 57 predicted regions on defective
+  images, 4 touch no annotation. One of the 31 good images shows a region, and it is in the
+  review band.
+* **Consequence for the product: a region says where to look, its area is not the size of
+  the defect.** On small defects it is typically 1.2 to 1.5 times the annotated area, and
+  it can be 3 times larger or 8 times smaller. The interface must call it "anomalous region
+  area".
+
+**Out-of-domain sanity cases.** 13 of 16 images are refused: two natural photos, black, grey,
+noise, plain disc, and a good part with inverted colours, white background, zoom,
+distance, shift, wide frame or thumbnail size. This is **not a detection rate**: most of these
+images were looked at when choosing the limits. The three others are a good part made too
+bright, too dark (both sent to review) or blurred (declared NON_CONFORMING, score 2.58).
+**Known limitation:** the gate does not check exposure or sharpness, so a blurred photo of a
+good part is rejected as defective, and another object with a similar silhouette on a dark
+background would be scored.
+
+## 11. Next steps
+
+1. Phase 5: API integration; end-to-end latency and RAM measured on the real host. The
    latency accepted for the free tier (section 9) assumes a single thread everywhere, as
    in the benchmark: ONNX Runtime `intra_op_num_threads=1`, `OPENBLAS_NUM_THREADS=1` set
    in the API image environment (it must be set before NumPy is imported),
    `cv2.setNumThreads(1)`, and one uvicorn worker. Under a 0.1 CPU quota, more threads
    only add throttling; a second worker would roughly double the ~200 MB footprint.
-4. Phase 9: deliver the model artifact (41 MB, gitignored like all fitted models) to the
+2. Phase 9: deliver the model artifact (41 MB, gitignored like all fitted models) to the
    host without committing it, for example as a release asset fetched at build time.
