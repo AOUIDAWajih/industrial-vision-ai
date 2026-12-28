@@ -45,6 +45,7 @@ def test_conforming_part(client):
         "upper_threshold": UPPER,
     }
     assert body["regions"] == []
+    assert body["reason"] == "NO_ANOMALY"
     assert "does not prove" in body["explanation"]
     assert client.get(body["images"]["original"]).status_code == 200
 
@@ -209,7 +210,9 @@ def test_history_filters_and_pages(client, inspector):
     assert references(search="ins-0003") == (["INS-0003"], 1)
     assert references(date_from=today - timedelta(days=1), date_to=today)[1] == 3
     assert references(date_from=today + timedelta(days=2)) == ([], 0)
-    assert client.get(URL).json()["items"][0]["region_count"] == 1
+    newest = client.get(URL).json()["items"][0]
+    assert newest["region_count"] == 1
+    assert newest["score_scale"]["upper_threshold"] == UPPER
     assert client.get(URL, params={"status": "PERFECT"}).status_code == 422
 
 

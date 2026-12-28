@@ -72,7 +72,7 @@ def create_inspection(
         ),
         model_decision=result.status,
         status=quality.status,
-        explanation=quality.explanation,
+        reason=quality.reason,
         unsupported_reasons=result.unsupported_reasons,
         score=result.score,
         background=asdict(result.background),

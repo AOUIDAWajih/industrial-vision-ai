@@ -11,6 +11,7 @@ from app import __version__
 from app.api.health import router as health_router
 from app.api.inspections import router as inspections_router
 from app.api.settings import router as settings_router
+from app.api.statistics import router as statistics_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -66,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(inspections_router)
     app.include_router(settings_router)
+    app.include_router(statistics_router)
 
     logger.info("API configured (env=%s, cors_origins=%s)", settings.app_env, settings.cors_origins)
     return app

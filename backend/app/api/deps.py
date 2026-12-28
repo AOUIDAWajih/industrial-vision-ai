@@ -1,8 +1,9 @@
 import re
 from collections.abc import Iterator
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -53,5 +54,8 @@ def get_workspace_key(
 SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 StorageDep = Annotated[ImageStorage, Depends(get_storage)]
 InspectorDep = Annotated[Inspector, Depends(get_inspector)]
+TimezoneDep = Annotated[
+    ZoneInfo, Query(description="IANA name, for example Europe/Paris. Decides when a day starts")
+]
 WorkspaceKeyDep = Annotated[str, Depends(get_workspace_key)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]

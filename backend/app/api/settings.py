@@ -84,6 +84,7 @@ def get_model(inspector: InspectorDep) -> ModelOut:
         heatmap_min=low,
         heatmap_max=high,
         validation_metrics=manifest["validation_metrics"],
+        test_metrics=manifest.get("test_metrics"),
         support_limits=manifest["postprocessing"]["support_limits"],
         licence=manifest["licence"],
     )

@@ -1,11 +1,19 @@
 import logging
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Annotated
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, File, Path, Query, Request, Response, UploadFile
 
-from app.api.deps import InspectorDep, SessionDep, SettingsDep, StorageDep, WorkspaceKeyDep
+from app.api.deps import (
+    InspectorDep,
+    SessionDep,
+    SettingsDep,
+    StorageDep,
+    TimezoneDep,
+    WorkspaceKeyDep,
+)
 from app.core.errors import not_found
 from app.models.tables import Inspection
 from app.reports.pdf import build_report
@@ -83,17 +91,18 @@ def list_all(
     search: Annotated[
         str | None, Query(max_length=100, description="Part of a file name, or INS-0001")
     ] = None,
-    date_from: Annotated[date | None, Query(description="First day included, UTC")] = None,
-    date_to: Annotated[date | None, Query(description="Last day included, UTC")] = None,
+    date_from: Annotated[date | None, Query(description="First day included")] = None,
+    date_to: Annotated[date | None, Query(description="Last day included")] = None,
+    timezone: TimezoneDep = ZoneInfo("UTC"),  # noqa: B008
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> InspectionPage:
     filters = queries.InspectionFilters(
         statuses=tuple(status or ()),
         search=(search or "").strip() or None,
-        created_from=datetime.combine(date_from, time.min, UTC) if date_from else None,
+        created_from=datetime.combine(date_from, time.min, timezone) if date_from else None,
         created_before=(
-            datetime.combine(date_to, time.min, UTC) + timedelta(days=1)
+            datetime.combine(date_to + timedelta(days=1), time.min, timezone)
             if date_to and date_to < date.max
             else None
         ),

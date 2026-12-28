@@ -43,6 +43,7 @@ class ModelOut(BaseModel):
     normal_median: float
     heatmap_min: float = Field(description="Anomaly value shown as fully transparent")
     heatmap_max: float = Field(description="Anomaly value shown with the last colour")
-    validation_metrics: dict
+    validation_metrics: dict = Field(description="On the images used to choose the thresholds")
+    test_metrics: dict | None = Field(description="On images kept aside, evaluated once")
     support_limits: dict
     licence: str

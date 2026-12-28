@@ -121,7 +121,7 @@ class Inspection(Base):
     # What the model concluded, and the final status after the quality rules.
     model_decision: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20))
-    explanation: Mapped[str]
+    reason: Mapped[str] = mapped_column(String(30))  # services.quality_rules.Reason
     unsupported_reasons: Mapped[list]
     score: Mapped[float | None]
     background: Mapped[dict]

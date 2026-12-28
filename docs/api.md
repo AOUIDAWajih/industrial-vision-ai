@@ -10,14 +10,15 @@ explains the behaviour that a schema does not show.
 | `GET /health` | The process is alive. Never touches the database or the model |
 | `GET /ready` | Whether the database answers and the model is loaded |
 | `POST /api/v1/inspections` | Analyse a photo (multipart field `file`) and store the result |
-| `GET /api/v1/inspections` | History, newest first. Filters: `status` (repeatable), `search`, `date_from`, `date_to`; `page`, `page_size` |
+| `GET /api/v1/inspections` | History, newest first. Filters: `status` (repeatable), `search`, `date_from`, `date_to`, `timezone`; `page`, `page_size` |
 | `GET /api/v1/inspections/{id}` | One inspection with its regions, checks and image links |
 | `DELETE /api/v1/inspections/{id}` | Delete the result and its images |
 | `GET /api/v1/inspections/{id}/images/{view}` | `original`, `annotated`, `heatmap` (transparent layer) or `mask` |
 | `GET /api/v1/inspections/{id}/report` | PDF report, built on demand |
 | `GET`, `PUT /api/v1/quality-rules` | Tolerances applied to the next inspections |
 | `GET`, `POST`, `DELETE /api/v1/calibration` | Pixel size, from a reference part ([calibration.md](calibration.md)) |
-| `GET /api/v1/model` | Model version, thresholds, validation metrics, supported conditions |
+| `GET /api/v1/statistics` | Counts per status and per day, and latest scores, over `days` (30 by default) |
+| `GET /api/v1/model` | Model version, thresholds, validation and test metrics, supported conditions |
 
 ```bash
 KEY=$(python -c "import uuid; print(uuid.uuid4())")   # keep it: it opens your history
@@ -52,6 +53,15 @@ Three tolerances exist, all optional: `max_region_count`, `max_total_area_percen
 part's silhouette) and `max_region_length_mm` (needs a calibration). A tolerance never turns an
 anomaly into `CONFORMING`: a region's area differs from the real defect by a factor of up to 7
 ([model.md](model.md), section 10), which is too imprecise to accept a part automatically.
+
+`reason` gives the cause of the final status as a stable code, which clients translate:
+`NO_ANOMALY`, `MODEL_UNSURE`, `WITHIN_TOLERANCES`, `NO_TOLERANCE`, `NOT_LOCATED`,
+`TOLERANCE_EXCEEDED`, `TOLERANCE_NOT_MEASURABLE`, `NOT_ANALYSED`. `explanation` says the same in
+English. `score_scale` holds the thresholds of the model that produced the score: scores of two
+model versions are not comparable.
+
+`timezone` (an IANA name such as `Europe/Paris`, UTC by default) decides when a day starts, for
+the date filters and the daily counts.
 
 An unsupported photo is a normal answer (`201`), not an error. It appears in the history with its
 reasons, but the photo is not stored: it can be anything, including a private picture.

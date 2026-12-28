@@ -6,6 +6,7 @@ from anomaly.calibration import Calibration as PixelScale
 from pydantic import BaseModel, Field
 
 from app.models.tables import AnomalyRegion, Inspection
+from app.services.quality_rules import EXPLANATIONS, Reason
 
 ModelDecision = Literal["CONFORMING", "REVIEW_REQUIRED", "NON_CONFORMING", "UNSUPPORTED_IMAGE"]
 ImageView = Literal["original", "annotated", "heatmap", "mask"]
@@ -59,6 +60,14 @@ class ScoreScale(BaseModel):
     lower_threshold: float
     upper_threshold: float
 
+    @classmethod
+    def from_manifest(cls, manifest: dict) -> Self:
+        return cls(
+            normal_median=manifest["normal_holdout_scores"]["median"],
+            lower_threshold=manifest["thresholds"]["lower"],
+            upper_threshold=manifest["thresholds"]["upper"],
+        )
+
 
 class AppliedCalibration(BaseModel):
     status: CalibrationStatus
@@ -78,6 +87,7 @@ class InspectionSummary(BaseModel):
     filename: str
     status: ModelDecision
     score: float | None
+    score_scale: ScoreScale = Field(description="Scale of the model that gave this score")
     region_count: int
 
     @classmethod
@@ -89,6 +99,7 @@ class InspectionSummary(BaseModel):
             filename=inspection.filename,
             status=inspection.status,
             score=inspection.score,
+            score_scale=ScoreScale.from_manifest(inspection.model_version.manifest),
             region_count=region_count,
         )
 
@@ -108,9 +119,9 @@ class InspectionDetail(InspectionSummary):
     image_height: int
     model: ModelReference
     model_decision: ModelDecision = Field(description="Conclusion of the model alone")
-    explanation: str
+    reason: Reason = Field(description="Stable code, for translation")
+    explanation: str = Field(description="The same reason, in English")
     unsupported_reasons: list[str]
-    score_scale: ScoreScale
     regions: list[RegionOut]
     unlocalised_peak: Point | None = Field(
         description="Place to look at when the image is suspicious but no region stands out"
@@ -125,7 +136,6 @@ class InspectionDetail(InspectionSummary):
     @classmethod
     def from_inspection(cls, inspection: Inspection, retention_days: int) -> Self:
         summary = InspectionSummary.from_row(inspection, len(inspection.regions))
-        manifest = inspection.model_version.manifest
         peak = inspection.unlocalised_peak
         return cls(
             **summary.model_dump(),
@@ -141,13 +151,9 @@ class InspectionDetail(InspectionSummary):
                 version=inspection.model_version.fingerprint[:12],
             ),
             model_decision=inspection.model_decision,
-            explanation=inspection.explanation,
+            reason=inspection.reason,
+            explanation=EXPLANATIONS[Reason(inspection.reason)],
             unsupported_reasons=inspection.unsupported_reasons,
-            score_scale=ScoreScale(
-                normal_median=manifest["normal_holdout_scores"]["median"],
-                lower_threshold=manifest["thresholds"]["lower"],
-                upper_threshold=manifest["thresholds"]["upper"],
-            ),
             regions=[_region_out(region, inspection) for region in inspection.regions],
             unlocalised_peak=Point(x=peak[0], y=peak[1]) if peak else None,
             part_area_px=inspection.part["area_px"] if inspection.part else None,

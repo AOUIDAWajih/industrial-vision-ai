@@ -141,6 +141,28 @@ def test_manifest_round_trip_and_mismatch(tmp_path):
     assert InspectionConfig.from_manifest(refreshed) == CONFIG
     assert refreshed["files"] == manifest["files"]
 
+    report = {
+        "thresholds": manifest["thresholds"],
+        "metrics": {"images": 5, "image_auroc": 0.9, "pixel_auroc": 0.8, "aupro_0.3": 0.7},
+        "decisions": {
+            "per_category": {
+                "good": {"CONFORMING": 1, "REVIEW_REQUIRED": 1, "NON_CONFORMING": 0},
+                "bent": {"CONFORMING": 1, "REVIEW_REQUIRED": 0, "NON_CONFORMING": 1},
+                "flip": {"CONFORMING": 0, "REVIEW_REQUIRED": 1, "NON_CONFORMING": 0},
+            }
+        },
+    }
+    assert refresh(tmp_path, report)["test_metrics"] == {
+        **report["metrics"],
+        "good_images": 2,
+        "good_rejected": 0,
+        "defective_images": 3,
+        "defects_accepted": 1,
+        "sent_to_review": 2,
+    }
+    with pytest.raises(ValueError, match="other thresholds"):
+        refresh(tmp_path, {**report, "thresholds": {"lower": 1, "upper": 2}})
+
     refreshed["postprocessing"]["pixel_threshold"] = 1.2
     with pytest.raises(ValueError, match="do not match"):
         InspectionConfig.from_manifest(refreshed)
