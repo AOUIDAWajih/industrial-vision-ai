@@ -195,3 +195,16 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
   the middle of a transition; it now waits for the end of the animations.
 - The public API does not run yet: its first deployment stopped, as intended, because no database
   is configured.
+
+**Next session**, in this order:
+
+1. The account owner enters the secrets (steps 1, 2, 3 and 5 of [deployment.md](deployment.md)) and
+   chooses *Save, rebuild, and deploy* in Render.
+2. Check that the deployed commit is the latest one, and that `/ready` answers.
+3. Run the `@smoke` tests on the public site.
+4. Send forged `CF-Connecting-IP` and `X-Forwarded-For` headers and check that the limit per visitor
+   still counts correctly.
+5. Restart the API and check that the images of an earlier inspection are still there.
+6. Measure the wake-up, an analysis, a PDF report and the memory. Update [api.md](api.md) and, if
+   needed, the waiting times announced by the interface (`analysingNote`, `waking`).
+7. Add the demo link to the README, replace its status note, and close phase 9.
