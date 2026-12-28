@@ -183,7 +183,7 @@ describe('overview', () => {
     fakeApi({ 'GET /api/v1/statistics': statistics(), 'GET /api/v1/inspections': page() })
     openApp('/')
     expect(await screen.findByRole('heading', { name: '2 inspections in 30 days' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /Scores of the 2 latest/ })).toBeInTheDocument()
+    expect(screen.getByText(/Scores of the 2 latest/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^1 Conforming/ })).toHaveAttribute('href', '/history?status=CONFORMING')
 
     await user.click(screen.getByRole('button', { name: 'Show as a table' }))

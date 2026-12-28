@@ -73,6 +73,27 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5173"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # End-to-end tests in a real browser, not started by `docker compose up`. Usage:
+  #   docker compose run --rm --build e2e
+  e2e:
+    profiles: ["e2e"]
+    build: ./e2e
+    environment:
+      BASE_URL: ${E2E_BASE_URL:-http://localhost:5173}
+      # Same addresses as in a browser on this computer, sent to the containers.
+      HOST_RULES: "MAP localhost:5173 frontend:5173, MAP localhost:8100 backend:8000"
+    ipc: host # Chromium needs more shared memory than Docker gives by default
+    volumes:
+      - ./e2e/test-results:/e2e/test-results
+    depends_on:
+      frontend:
+        condition: service_healthy
 
   # Offline ML tooling, not started by `docker compose up`. Usage:
   #   docker compose run --rm ml python scripts/<script>.py ...

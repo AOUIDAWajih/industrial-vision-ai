@@ -34,6 +34,18 @@ def test_production_needs_an_explicit_database(monkeypatch):
         Settings()
 
 
+def test_an_invalid_setting_does_not_reveal_the_secrets(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:s3cret@host/db")
+    monkeypatch.setenv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_store_s3cret")
+    monkeypatch.setenv("RETENTION_DAYS", "-1")
+
+    with pytest.raises(ValidationError) as error:
+        Settings()
+
+    assert "retention_days" in str(error.value)
+    assert "s3cret" not in str(error.value)
+
+
 def test_allowed_origin_receives_cors_headers(make_client):
     client = make_client(CORS_ORIGINS="https://app.example.com")
 

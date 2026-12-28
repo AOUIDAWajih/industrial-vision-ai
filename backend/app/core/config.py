@@ -15,7 +15,10 @@ LOCAL_DATABASE_URL = "postgresql+psycopg://iva:local-dev-only@localhost:5433/iva
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = SettingsConfigDict(
+        extra="ignore",
+        hide_input_in_errors=True,  # the input holds the secrets, and errors go to the logs
+    )
 
     app_name: str = "Industrial Vision AI"
     app_env: Literal["development", "test", "production"] = "development"

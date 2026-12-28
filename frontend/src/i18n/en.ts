@@ -354,6 +354,12 @@ export const en = {
     report: 'Full evaluation report',
   },
 
+  crash: {
+    title: 'This page stopped working',
+    note: 'The site may have been updated since you opened it. Your inspections are safe.',
+    reload: 'Reload the page',
+  },
+
   notFound: {
     title: 'Page not found',
     note: 'The address may be mistyped, or the page may have moved.',

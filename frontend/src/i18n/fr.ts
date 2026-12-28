@@ -366,6 +366,12 @@ export const fr = withFrenchSpaces<Messages>({
     report: 'Rapport d’évaluation complet',
   },
 
+  crash: {
+    title: 'Cette page ne fonctionne plus',
+    note: 'Le site a peut-être été mis à jour depuis que vous l’avez ouvert. Vos contrôles sont conservés.',
+    reload: 'Recharger la page',
+  },
+
   notFound: {
     title: 'Page introuvable',
     note: 'L’adresse est peut-être mal tapée, ou la page a été déplacée.',

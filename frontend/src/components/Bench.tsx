@@ -161,8 +161,7 @@ function Stage({ file, step, message, onChoose, onClear, onStart, onCancel }: St
         ref={input}
         type="file"
         accept="image/jpeg,image/png"
-        className="sr-only"
-        tabIndex={-1}
+        hidden
         aria-label={t.inspect.choose}
         onChange={(event) => {
           const chosen = event.target.files?.[0]

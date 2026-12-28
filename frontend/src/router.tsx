@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from './layouts/AppLayout'
+import { CrashPage } from './pages/CrashPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { InspectionPage } from './pages/InspectionPage'
 import { InspectPage } from './pages/InspectPage'
@@ -12,13 +13,18 @@ export const routes = [
   {
     element: <AppLayout />,
     children: [
-      { index: true, element: <OverviewPage /> },
-      { path: 'inspect', element: <InspectPage /> },
-      { path: 'inspections/:id', element: <InspectionPage /> },
-      { path: 'history', element: <HistoryPage /> },
-      { path: 'tolerances', element: <TolerancesPage /> },
-      { path: 'model', element: <ModelPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        errorElement: <CrashPage />, // inside the layout, so that the navigation stays
+        children: [
+          { index: true, element: <OverviewPage /> },
+          { path: 'inspect', element: <InspectPage /> },
+          { path: 'inspections/:id', element: <InspectionPage /> },
+          { path: 'history', element: <HistoryPage /> },
+          { path: 'tolerances', element: <TolerancesPage /> },
+          { path: 'model', element: <ModelPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ]

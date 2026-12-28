@@ -123,10 +123,10 @@ export function DotRuler({ scale, points }: { scale: ScoreScale; points: ScorePo
 
   return (
     <figure>
-      <div role="img" aria-label={t.overview.scaleAria(points.length)}>
+      <p className="sr-only">{t.overview.scaleAria(points.length)}</p>
+      <div aria-hidden>
         {/* Dots are square cells: the height follows the width, up to twelve levels, then they flatten. */}
         <div
-          aria-hidden
           className="relative w-full"
           style={{ aspectRatio: `${columns} / ${Math.min(13, levels)}` }}
           onMouseLeave={() => setActive(null)}

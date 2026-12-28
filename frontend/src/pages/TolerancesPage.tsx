@@ -318,8 +318,7 @@ function PhotoButton({ onChoose, children }: { onChoose: (file: File) => void; c
         ref={input}
         type="file"
         accept="image/jpeg,image/png"
-        className="sr-only"
-        tabIndex={-1}
+        hidden
         aria-label={typeof children === 'string' ? children : undefined}
         onChange={(event) => {
           const chosen = event.target.files?.[0]
