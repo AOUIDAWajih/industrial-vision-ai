@@ -1,0 +1,46 @@
+# Local development stack. Ports are chosen to coexist with other local projects
+# (3000/8000/5432 are already used on the development machine).
+name: industrial-vision-ai
+
+services:
+  backend:
+    build:
+      context: ./backend
+      target: dev
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      # Windows bind mounts do not forward file events: poll for hot reload.
+      WATCHFILES_FORCE_POLLING: "true"
+    ports:
+      - "8100:8000"
+    volumes:
+      - ./backend:/app
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8100}
+      VITE_USE_POLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      # Keep the image's node_modules (Linux binaries) instead of the host folder.
+      - /app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
