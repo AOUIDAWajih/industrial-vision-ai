@@ -176,7 +176,8 @@ export const en = {
   result: {
     back: 'History',
     notFound: 'Inspection not found',
-    notFoundNote: 'It was deleted, or it belongs to another browser. Inspections are only visible where they were made.',
+    notFoundNote:
+      'It was deleted, or it belongs to another browser. Inspections are only visible where they were made.',
     view: 'View',
     views: { original: 'Photo', regions: 'Regions', heatmap: 'Heat map', mask: 'Mask' },
     viewNotes: {
@@ -279,7 +280,8 @@ export const en = {
       within: 'Anomaly, within all your limits',
       over: 'Anomaly, over one limit, or no limit set',
     },
-    never: 'A tolerance never makes an anomaly conforming: region sizes are too approximate to accept a part on their own.',
+    never:
+      'A tolerance never makes an anomaly conforming: region sizes are too approximate to accept a part on their own.',
 
     calibration: 'Calibration in millimetres',
     calibrationLead:
@@ -318,7 +320,11 @@ export const en = {
         text: 'Spots above the limit are outlined. Here the scratch is region 1. Regions 2 and 3 are false alarms: experts marked no defect there.',
       },
     ],
-    figureAlt: ['Scratched nut on a black background', 'The same nut under a heat map', 'The same nut with three outlined regions'],
+    figureAlt: [
+      'Scratched nut on a black background',
+      'The same nut under a heat map',
+      'The same nut with three outlined regions',
+    ],
     results: 'Results on photos kept aside',
     resultsNote: (images: number) =>
       `${images} photos the model had never seen, evaluated once, after every setting was fixed.`,

@@ -7,7 +7,16 @@ import { StatusLabel } from './StatusLabel'
 /** The whole line opens the inspection; its reference is the link that assistive tools announce. */
 export function InspectionRow({ inspection }: { inspection: InspectionSummary }) {
   const { t, format } = useI18n()
-  const { id, reference, filename, status, score, score_scale: scale, region_count: regions, created_at: date } = inspection
+  const {
+    id,
+    reference,
+    filename,
+    status,
+    score,
+    score_scale: scale,
+    region_count: regions,
+    created_at: date,
+  } = inspection
   return (
     <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 px-4 py-3 transition-colors hover:bg-ground md:grid-cols-[minmax(0,1.3fr)_9.5rem_minmax(0,1fr)_7rem_11rem]">
       <div className="min-w-0">

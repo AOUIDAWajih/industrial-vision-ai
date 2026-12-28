@@ -42,10 +42,21 @@ export function Viewer({ inspection, zoom, onZoom, selected, onSelect }: ViewerP
 
       <Frame ratio={inspection.image_width / inspection.image_height} zoom={zoom} onZoom={onZoom}>
         {photo.data && view !== 'mask' && (
-          <BlobImage blob={photo.data} alt={t.result.imageAlt(inspection.reference)} draggable={false} className="size-full" />
+          <BlobImage
+            blob={photo.data}
+            alt={t.result.imageAlt(inspection.reference)}
+            draggable={false}
+            className="size-full"
+          />
         )}
         {heat.data && view === 'heatmap' && (
-          <BlobImage blob={heat.data} alt="" draggable={false} className="absolute inset-0 size-full" style={{ opacity: strength }} />
+          <BlobImage
+            blob={heat.data}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 size-full"
+            style={{ opacity: strength }}
+          />
         )}
         {mask.data && view === 'mask' && (
           <BlobImage blob={mask.data} alt={t.result.maskAlt} draggable={false} className="size-full" />
@@ -60,7 +71,11 @@ export function Viewer({ inspection, zoom, onZoom, selected, onSelect }: ViewerP
           {failed ? t.result.imageMissing : t.result.viewNotes[view]}
         </p>
         <div className="flex gap-1.5">
-          <ZoomButton label={t.result.zoomOut} disabled={zoom.scale === 1} onClick={() => onZoom(zoomAt(zoom, 1 / 1.6))}>
+          <ZoomButton
+            label={t.result.zoomOut}
+            disabled={zoom.scale === 1}
+            onClick={() => onZoom(zoomAt(zoom, 1 / 1.6))}
+          >
             <ZoomOut aria-hidden className="size-5" />
           </ZoomButton>
           <ZoomButton label={t.result.zoomIn} disabled={zoom.scale >= 8} onClick={() => onZoom(zoomAt(zoom, 1.6))}>
@@ -237,7 +252,14 @@ function Outlines({ inspection, scale, selected, onSelect }: OutlinesProps) {
             className="cursor-pointer transition-opacity"
             opacity={selected === null || active ? 1 : 0.45}
           >
-            <path d={outline} fillRule="evenodd" className="stroke-stage" strokeOpacity={0.6} strokeWidth={0.9 * unit} fill="none" />
+            <path
+              d={outline}
+              fillRule="evenodd"
+              className="stroke-stage"
+              strokeOpacity={0.6}
+              strokeWidth={0.9 * unit}
+              fill="none"
+            />
             <path
               d={outline}
               fillRule="evenodd"
@@ -268,9 +290,7 @@ function Outlines({ inspection, scale, selected, onSelect }: OutlinesProps) {
       {peak && (
         <g className="stroke-frame" fill="none" strokeWidth={0.5 * unit}>
           <circle cx={peak.x} cy={peak.y} r={5 * unit} />
-          <path
-            d={`M${peak.x - 8 * unit} ${peak.y}h${16 * unit}M${peak.x} ${peak.y - 8 * unit}v${16 * unit}`}
-          />
+          <path d={`M${peak.x - 8 * unit} ${peak.y}h${16 * unit}M${peak.x} ${peak.y - 8 * unit}v${16 * unit}`} />
         </g>
       )}
     </svg>

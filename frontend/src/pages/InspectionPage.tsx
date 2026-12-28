@@ -192,7 +192,10 @@ function Regions({ inspection, selected, onSelect }: RegionsProps) {
                   onClick={() => onSelect(region.position)}
                   className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-ground focus-visible:-outline-offset-3 aria-pressed:bg-blue-wash"
                 >
-                  <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-xs bg-frame font-display font-semibold">
+                  <span
+                    aria-hidden
+                    className="grid size-6 shrink-0 place-items-center rounded-xs bg-frame font-display font-semibold"
+                  >
                     {region.position}
                   </span>
                   <span className="sr-only">{t.result.region(region.position)},</span>{' '}
@@ -228,14 +231,26 @@ function Checks({ inspection }: { inspection: InspectionDetail }) {
         {inspection.rule_checks.map(({ rule, limit, observed, passed }) => (
           <li key={rule} className="flex items-start gap-3 px-3 py-2.5">
             {passed ? (
-              <Check role="img" aria-label={t.result.passed} className="mt-0.5 size-5 shrink-0 text-good" strokeWidth={2.75} />
+              <Check
+                role="img"
+                aria-label={t.result.passed}
+                className="mt-0.5 size-5 shrink-0 text-good"
+                strokeWidth={2.75}
+              />
             ) : (
-              <X role="img" aria-label={t.result.failed} className="mt-0.5 size-5 shrink-0 text-bad" strokeWidth={2.75} />
+              <X
+                role="img"
+                aria-label={t.result.failed}
+                className="mt-0.5 size-5 shrink-0 text-bad"
+                strokeWidth={2.75}
+              />
             )}
             <span className="flex flex-1 flex-wrap justify-between gap-x-4">
               <span>{t.rules[rule]}</span>{' '}
               <span className="tabular-nums">
-                <span className="font-semibold">{observed === null ? t.result.notMeasured : value(rule, observed)}</span>
+                <span className="font-semibold">
+                  {observed === null ? t.result.notMeasured : value(rule, observed)}
+                </span>
                 <span className="text-soft">, {t.result.limit(value(rule, limit))}</span>
               </span>
             </span>
@@ -320,11 +335,20 @@ function Actions({ inspection }: { inspection: InspectionDetail }) {
           <ScanSearch aria-hidden className="size-5" />
           {t.result.another}
         </Link>
-        <button type="button" className="button button-quiet max-sm:w-full" disabled={report.isPending} onClick={() => report.mutate()}>
+        <button
+          type="button"
+          className="button button-quiet max-sm:w-full"
+          disabled={report.isPending}
+          onClick={() => report.mutate()}
+        >
           <FileDown aria-hidden className="size-5" />
           {report.isPending ? t.result.pdfBusy : t.result.pdf}
         </button>
-        <button type="button" className="button text-bad-ink hover:bg-bad/10 sm:ml-auto max-sm:w-full" onClick={() => setAsking(true)}>
+        <button
+          type="button"
+          className="button text-bad-ink hover:bg-bad/10 sm:ml-auto max-sm:w-full"
+          onClick={() => setAsking(true)}
+        >
           <Trash2 aria-hidden className="size-5" />
           {t.result.delete}
         </button>

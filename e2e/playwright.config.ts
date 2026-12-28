@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const { BASE_URL = 'http://localhost:5173', HOST_RULES, CI } = process.env
+// The free server is slow and may have to wake up first.
+const local = BASE_URL.includes('localhost')
 
 /**
  * The tests drive the real application: web app, API, database and model.
@@ -16,8 +18,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(CI),
   retries: 0, // a test that passes the second time hides a fault
-  timeout: 120_000,
-  expect: { timeout: 10_000 },
+  timeout: local ? 120_000 : 360_000,
+  expect: { timeout: local ? 10_000 : 30_000 },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'test-results/report' }]],
   outputDir: 'test-results/output',
   use: {
@@ -28,7 +30,11 @@ export default defineConfig({
     launchOptions: { args: HOST_RULES ? [`--host-resolver-rules=${HOST_RULES}`] : [] },
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 }, locale: 'en-GB' }, testIgnore: 'phone.spec.ts' },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 }, locale: 'en-GB' },
+      testIgnore: 'phone.spec.ts',
+    },
     { name: 'phone', use: { ...devices['Pixel 7'], locale: 'fr-FR' }, testMatch: ['pages.spec.ts', 'phone.spec.ts'] },
   ],
 })

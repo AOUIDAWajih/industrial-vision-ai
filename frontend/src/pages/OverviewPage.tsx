@@ -63,7 +63,9 @@ function Figures({ data, days, onDays }: FiguresProps) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <h1 className="text-4xl md:text-5xl">
-          {data.total === 0 ? t.overview.nothing(days) : t.overview.heading(format.number(data.total), data.total, days)}
+          {data.total === 0
+            ? t.overview.nothing(days)
+            : t.overview.heading(format.number(data.total), data.total, days)}
         </h1>
         <SegmentedControl
           label={t.overview.period}
@@ -117,7 +119,9 @@ function Breakdown({ data }: { data: Statistics }) {
               to={`/history?status=${status}`}
               className="inline-flex min-h-11 items-center gap-2 underline-offset-4 hover:underline"
             >
-              <span className="font-display text-2xl font-semibold tabular-nums">{format.number(data.by_status[status])}</span>{' '}
+              <span className="font-display text-2xl font-semibold tabular-nums">
+                {format.number(data.by_status[status])}
+              </span>{' '}
               <StatusLabel status={status} />
             </Link>
           </li>
@@ -233,7 +237,10 @@ function Latest() {
           ))}
         </ul>
       )}
-      <Link to="/history" className="mt-auto flex min-h-12 items-center gap-1.5 border-t border-line px-4 font-medium text-blue hover:underline sm:px-6">
+      <Link
+        to="/history"
+        className="mt-auto flex min-h-12 items-center gap-1.5 border-t border-line px-4 font-medium text-blue hover:underline sm:px-6"
+      >
         {t.overview.all}
         <ArrowRight aria-hidden className="size-4.5" />
       </Link>

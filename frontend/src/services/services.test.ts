@@ -26,7 +26,10 @@ describe('requests', () => {
   })
 
   it('tells an answer of the API from an answer of the host', () => {
-    expect(errorFrom(503, '{"error":{"code":"BUSY","message":""}}', '5')).toMatchObject({ code: 'BUSY', retryAfterSeconds: 5 })
+    expect(errorFrom(503, '{"error":{"code":"BUSY","message":""}}', '5')).toMatchObject({
+      code: 'BUSY',
+      retryAfterSeconds: 5,
+    })
     expect(errorFrom(503, '<html>starting</html>', null).isUnreachable).toBe(true)
     expect(errorFrom(500, 'oops', null).code).toBe('UNKNOWN')
   })

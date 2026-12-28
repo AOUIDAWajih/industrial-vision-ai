@@ -12,7 +12,19 @@ interface StatusStyle {
 
 export const STATUS_STYLES: Record<Status, StatusStyle> = {
   CONFORMING: { icon: CircleCheck, mark: 'text-good', text: 'text-good-ink', fill: 'bg-good', hex: '#1b8a5a' },
-  REVIEW_REQUIRED: { icon: TriangleAlert, mark: 'text-review', text: 'text-review-ink', fill: 'bg-review', hex: '#d98a00' },
+  REVIEW_REQUIRED: {
+    icon: TriangleAlert,
+    mark: 'text-review',
+    text: 'text-review-ink',
+    fill: 'bg-review',
+    hex: '#d98a00',
+  },
   NON_CONFORMING: { icon: OctagonX, mark: 'text-bad', text: 'text-bad-ink', fill: 'bg-bad', hex: '#c4362b' },
-  UNSUPPORTED_IMAGE: { icon: ImageOff, mark: 'text-refused', text: 'text-refused-ink', fill: 'bg-refused', hex: '#8a9794' },
+  UNSUPPORTED_IMAGE: {
+    icon: ImageOff,
+    mark: 'text-refused',
+    text: 'text-refused-ink',
+    fill: 'bg-refused',
+    hex: '#8a9794',
+  },
 }

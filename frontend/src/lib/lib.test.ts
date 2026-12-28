@@ -19,7 +19,12 @@ describe('ruler', () => {
   it('numbers one graduation in five', () => {
     const marks = graduations({ min: 1.2, max: 3.3 })
     expect(marks.length).toBeGreaterThan(15)
-    expect(marks.filter((mark) => mark.major).map((mark) => mark.value.toFixed(1))).toEqual(['1.5', '2.0', '2.5', '3.0'])
+    expect(marks.filter((mark) => mark.major).map((mark) => mark.value.toFixed(1))).toEqual([
+      '1.5',
+      '2.0',
+      '2.5',
+      '3.0',
+    ])
   })
 
   it('stacks parts with the same score instead of hiding them', () => {
@@ -71,7 +76,13 @@ it('refuses files that cannot be a photo before sending them', () => {
 })
 
 it('rounds a contour without leaving it', () => {
-  expect(smoothPath([[0, 0], [10, 0], [10, 10]])).toBe('M5.0 5.0Q0.0 0.0 5.0 0.0Q10.0 0.0 10.0 5.0Q10.0 10.0 5.0 5.0Z')
+  expect(
+    smoothPath([
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ]),
+  ).toBe('M5.0 5.0Q0.0 0.0 5.0 0.0Q10.0 0.0 10.0 5.0Q10.0 10.0 5.0 5.0Z')
   expect(smoothPath([[0, 0]])).toBe('')
 })
 

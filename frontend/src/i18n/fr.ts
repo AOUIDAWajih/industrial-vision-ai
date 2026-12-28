@@ -79,7 +79,8 @@ export const fr = withFrenchSpaces<Messages>({
     MODEL_UNAVAILABLE: 'Le modèle n’est pas chargé sur le serveur : aucune photo ne peut être analysée pour le moment.',
     DATABASE_UNAVAILABLE: 'La base de données ne répond pas. Réessayez dans un instant.',
     STORAGE_UNAVAILABLE: 'La photo n’a pas pu être enregistrée. Réessayez dans un instant.',
-    TOO_MANY_REQUESTS: 'Cette démonstration limite le nombre de photos, et la limite est atteinte. Réessayez plus tard.',
+    TOO_MANY_REQUESTS:
+      'Cette démonstration limite le nombre de photos, et la limite est atteinte. Réessayez plus tard.',
     NOT_FOUND: 'Cet élément n’existe pas dans l’espace de ce navigateur.',
     FILE_TOO_LARGE: 'Ce fichier dépasse 10 Mo. Choisissez une photo plus légère.',
     UNSUPPORTED_FILE_TYPE: 'Seules les photos JPEG et PNG peuvent être analysées.',
@@ -90,7 +91,8 @@ export const fr = withFrenchSpaces<Messages>({
     UNSUPPORTED_BIT_DEPTH:
       'Cette image utilise plus de 8 bits par couleur. Enregistrez-la en JPEG ou en PNG ordinaire.',
     INVALID_REQUEST: 'Une des valeurs n’est pas valable.',
-    REFERENCE_UNSUPPORTED: 'Cette photo ne peut pas servir de référence : elle ne respecte pas les conditions attendues.',
+    REFERENCE_UNSUPPORTED:
+      'Cette photo ne peut pas servir de référence : elle ne respecte pas les conditions attendues.',
     REFERENCE_NOT_CONFORMING: 'Cette pièce ne peut pas servir de référence : le modèle y soupçonne une anomalie.',
   },
 
@@ -114,17 +116,14 @@ export const fr = withFrenchSpaces<Messages>({
 
   overview: {
     title: 'Bilan',
-    heading: (count, plain, days) =>
-      `${count} ${plural(plain, 'contrôle', 'contrôles')} en ${days} jours`,
+    heading: (count, plain, days) => `${count} ${plural(plain, 'contrôle', 'contrôles')} en ${days} jours`,
     nothing: (days) => `Aucun contrôle ces ${days} derniers jours`,
     period: 'Période',
     days: (days) => `${days} jours`,
     breakdown: 'Résultats',
     scale: 'Où se situe chaque pièce',
-    scaleNote:
-      'Un point par pièce, placé à son score. Les couleurs donnent le résultat final, après vos tolérances.',
-    scaleAria: (count) =>
-      `Scores des ${count} dernières pièces analysées. L’historique les présente une par une.`,
+    scaleNote: 'Un point par pièce, placé à son score. Les couleurs donnent le résultat final, après vos tolérances.',
+    scaleAria: (count) => `Scores des ${count} dernières pièces analysées. L’historique les présente une par une.`,
     noScores: 'Aucune pièce analysée sur cette période.',
     perDay: 'Contrôles par jour',
     asTable: 'Afficher en tableau',
@@ -279,8 +278,7 @@ export const fr = withFrenchSpaces<Messages>({
     save: 'Enregistrer les tolérances',
     saving: 'Enregistrement',
     saved: 'Tolérances enregistrées. Elles valent pour les prochains contrôles.',
-    needsCalibration:
-      'Sans étalonnage, cette limite ne peut pas être vérifiée et toute anomalie rejette la pièce.',
+    needsCalibration: 'Sans étalonnage, cette limite ne peut pas être vérifiée et toute anomalie rejette la pièce.',
     how: 'Comment une pièce est jugée',
     decisions: {
       question: 'Ce que dit le modèle',
@@ -330,7 +328,11 @@ export const fr = withFrenchSpaces<Messages>({
         text: 'Les endroits au-dessus de la limite sont entourés. Ici, la rayure est la zone 1. Les zones 2 et 3 sont de fausses alertes : les experts n’y ont marqué aucun défaut.',
       },
     ],
-    figureAlt: ['Écrou rayé sur fond noir', 'Le même écrou sous une carte de chaleur', 'Le même écrou avec trois zones entourées'],
+    figureAlt: [
+      'Écrou rayé sur fond noir',
+      'Le même écrou sous une carte de chaleur',
+      'Le même écrou avec trois zones entourées',
+    ],
     results: 'Résultats sur des photos mises de côté',
     resultsNote: (images) =>
       `${images} photos que le modèle n’avait jamais vues, évaluées une seule fois, après avoir figé tous les réglages.`,

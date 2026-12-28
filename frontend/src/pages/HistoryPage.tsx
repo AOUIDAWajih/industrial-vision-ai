@@ -85,14 +85,23 @@ export function HistoryPage() {
               key={status}
               className="flex min-h-11 items-center gap-2 rounded-sm border border-line-strong bg-panel px-3 font-medium transition-colors hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue"
             >
-              <input type="checkbox" className="peer sr-only" checked={filters.statuses.includes(status)} onChange={() => toggle(status)} />
+              <input
+                type="checkbox"
+                className="peer sr-only"
+                checked={filters.statuses.includes(status)}
+                onChange={() => toggle(status)}
+              />
               <Icon aria-hidden className={`size-4.5 ${mark} peer-checked:text-white`} strokeWidth={2.25} />
               {t.status[status]}
             </label>
           )
         })}
         {filtered && (
-          <button type="button" className="link flex min-h-11 items-center gap-1 px-2" onClick={() => setParams({}, { replace: true })}>
+          <button
+            type="button"
+            className="link flex min-h-11 items-center gap-1 px-2"
+            onClick={() => setParams({}, { replace: true })}
+          >
             <X aria-hidden className="size-4.5" />
             {t.history.clear}
           </button>
@@ -110,7 +119,9 @@ export function HistoryPage() {
               {data.total === 0 ? t.history.none : t.history.count(format.number(data.total), data.total)}
             </p>
             {data.items.length > 0 && (
-              <ul className={`panel mt-3 divide-y divide-line overflow-hidden transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
+              <ul
+                className={`panel mt-3 divide-y divide-line overflow-hidden transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
+              >
                 {data.items.map((inspection) => (
                   <InspectionRow key={inspection.id} inspection={inspection} />
                 ))}
@@ -118,7 +129,12 @@ export function HistoryPage() {
             )}
             {(pages > 1 || filters.page > 1) && (
               <nav aria-label={t.history.pages} className="mt-4 flex items-center justify-between gap-4">
-                <button type="button" className="button button-quiet" disabled={filters.page <= 1} onClick={() => change({ page: Math.min(pages, filters.page - 1) })}>
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={filters.page <= 1}
+                  onClick={() => change({ page: Math.min(pages, filters.page - 1) })}
+                >
                   <ChevronLeft aria-hidden className="size-5" />
                   {t.history.previous}
                 </button>
@@ -127,7 +143,12 @@ export function HistoryPage() {
                     {t.history.range(first, first + data.items.length - 1, format.number(data.total))}
                   </p>
                 )}
-                <button type="button" className="button button-quiet" disabled={filters.page >= pages} onClick={() => change({ page: filters.page + 1 })}>
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={filters.page >= pages}
+                  onClick={() => change({ page: filters.page + 1 })}
+                >
                   {t.history.next}
                   <ChevronRight aria-hidden className="size-5" />
                 </button>

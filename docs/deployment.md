@@ -45,7 +45,7 @@ a change that breaks the API contract must be deployed in two steps.
    | `CORS_ORIGINS` | address of the web app |
    | `CLIENT_IP_HEADER` | `CF-Connecting-IP` |
    | `ANALYSES_PER_CLIENT_HOURLY` | `30` |
-   | `ANALYSES_TOTAL_DAILY` | `60`, to stay within the writes of the image store |
+   | `ANALYSES_TOTAL_DAILY` | `60`, to spare the writes of the image store; the counter restarts with the server |
    | `RETENTION_DAYS` | `30` |
 
 4. **Web app.** Import the repository in Vercel with `frontend` as root directory, and set
@@ -53,7 +53,8 @@ a change that breaks the API contract must be deployed in two steps.
 5. **Deployments.** Copy the deploy hook of the Render service into the GitHub secret
    `RENDER_DEPLOY_HOOK`.
 
-Secrets are only typed in the dashboards of these services, never in the repository.
+Secrets are only typed in the dashboards of these services, never in the repository. After a change
+in Render, choose *Save, rebuild, and deploy*: *Save and deploy* starts the previous build again.
 
 ## Checking a deployed site
 

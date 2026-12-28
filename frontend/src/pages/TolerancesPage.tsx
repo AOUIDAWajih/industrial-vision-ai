@@ -55,7 +55,11 @@ export function TolerancesPage() {
             <RulesForm rules={rules.data} calibrated={calibration.data !== null} />
             <Decisions />
           </div>
-          <section ref={calibrationSection} aria-labelledby="calibration" className="mt-12 scroll-mt-6 border-t border-line pt-8">
+          <section
+            ref={calibrationSection}
+            aria-labelledby="calibration"
+            className="mt-12 scroll-mt-6 border-t border-line pt-8"
+          >
             <h2 id="calibration" className="text-3xl">
               {t.settings.calibration}
             </h2>
@@ -255,7 +259,11 @@ function CalibrationPanel({ calibration }: { calibration: Calibration | null }) 
             <p className="font-medium">{t.settings.photo}</p>
             <div className="mt-2 flex flex-col items-start gap-2">
               <PhotoButton onChoose={choose}>{file ? t.inspect.replace : t.inspect.choose}</PhotoButton>
-              <button type="button" className="link min-h-9" onClick={() => void loadSample('sound').then(choose, setRefusal)}>
+              <button
+                type="button"
+                className="link min-h-9"
+                onClick={() => void loadSample('sound').then(choose, setRefusal)}
+              >
                 {t.settings.useSample}
               </button>
             </div>
@@ -276,7 +284,9 @@ function CalibrationPanel({ calibration }: { calibration: Calibration | null }) 
           <button type="submit" className="button button-primary" disabled={measure.isPending}>
             {measure.isPending ? t.settings.calibrating : calibration ? t.settings.recalibrate : t.settings.calibrate}
           </button>
-          <Confirmation text={measure.isSuccess ? t.settings.calibrated : removal.isSuccess ? t.settings.removed : null} />
+          <Confirmation
+            text={measure.isSuccess ? t.settings.calibrated : removal.isSuccess ? t.settings.removed : null}
+          />
         </div>
         {failure !== null && (
           <div className="mt-4">
@@ -288,7 +298,9 @@ function CalibrationPanel({ calibration }: { calibration: Calibration | null }) 
       <div>
         {calibration && (
           <div className="mb-6 border-b border-line pb-6">
-            <p className="font-display text-2xl font-semibold">{t.settings.current(format.number(calibration.mm_per_px, 4))}</p>
+            <p className="font-display text-2xl font-semibold">
+              {t.settings.current(format.number(calibration.mm_per_px, 4))}
+            </p>
             <p className="mt-1">
               {t.settings.currentNote(
                 format.plain(calibration.outer_diameter_mm),
@@ -296,7 +308,12 @@ function CalibrationPanel({ calibration }: { calibration: Calibration | null }) 
                 format.day(calibration.created_at),
               )}
             </p>
-            <button type="button" className="button button-quiet mt-4" disabled={removal.isPending} onClick={() => removal.mutate()}>
+            <button
+              type="button"
+              className="button button-quiet mt-4"
+              disabled={removal.isPending}
+              onClick={() => removal.mutate()}
+            >
               {t.settings.remove}
             </button>
           </div>

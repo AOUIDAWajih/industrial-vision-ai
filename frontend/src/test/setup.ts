@@ -15,7 +15,12 @@ HTMLDialogElement.prototype.close = function close() {
 }
 window.scrollTo = () => {}
 window.matchMedia = (query) =>
-  ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList
+  ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }) as unknown as MediaQueryList
 
 beforeEach(() => {
   localStorage.clear()

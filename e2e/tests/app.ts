@@ -1,7 +1,7 @@
 import { expect, type Page, test as base } from '@playwright/test'
 
 /** A sleeping free server needs a minute or two to start, then about ten seconds per photo. */
-export const ANALYSIS = { timeout: 180_000 }
+export const ANALYSIS = { timeout: 240_000 }
 
 /** Every test also fails on a script error or a console error that it did not announce. */
 export const test = base.extend<{ allowedErrors: RegExp; watchErrors: void }>({

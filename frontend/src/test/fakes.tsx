@@ -104,7 +104,14 @@ export function summary(changes: Partial<InspectionSummary> = {}): InspectionSum
 export const region: Region = {
   position: 1,
   bbox: { x: 100, y: 100, width: 50, height: 40 },
-  contours: [[[100, 100], [150, 100], [150, 140], [100, 140]]],
+  contours: [
+    [
+      [100, 100],
+      [150, 100],
+      [150, 140],
+      [100, 140],
+    ],
+  ],
   area_px: 2000,
   area_percent_of_part: 0.76,
   length_px: 50,

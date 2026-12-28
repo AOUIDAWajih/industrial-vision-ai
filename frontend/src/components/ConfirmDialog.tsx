@@ -14,7 +14,17 @@ interface ConfirmDialogProps {
 }
 
 /** Native modal: the browser traps the focus and closes it with Escape. */
-export function ConfirmDialog({ open, title, note, confirm, cancel, busy, error, onConfirm, onClose }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  open,
+  title,
+  note,
+  confirm,
+  cancel,
+  busy,
+  error,
+  onConfirm,
+  onClose,
+}: ConfirmDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (open) dialog.current?.showModal()

@@ -62,7 +62,7 @@ API behaviour and measured performance: [docs/api.md](docs/api.md). Millimetres 
 * **Backend:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, ReportLab
 * **AI / CV:** PyTorch for fitting (own PatchCore / PaDiM implementation), ONNX Runtime +
   NumPy for inference (no PyTorch in production), OpenCV
-* **Quality:** pytest, ruff, Vitest, Testing Library, oxlint, Playwright, axe, GitHub Actions
+* **Quality:** pytest, ruff, Vitest, Testing Library, oxlint, Prettier, Playwright, axe, GitHub Actions
 * **Hosting:** Vercel, Render, Neon, all on free plans
 
 ## Getting started
@@ -113,6 +113,7 @@ docker compose run --rm backend pytest        # starts PostgreSQL, uses its own 
 
 # Frontend
 docker compose run --rm --no-deps frontend npm run lint
+docker compose run --rm --no-deps frontend npm run format:check
 docker compose run --rm --no-deps frontend npm test
 docker compose run --rm --no-deps frontend npm run build
 ```

@@ -200,7 +200,11 @@ function Stage({ file, step, message, onChoose, onClear, onStart, onCancel }: St
                 </p>
                 <p className="mt-1 text-stage-soft">{t.inspect.dropOr}</p>
               </div>
-              <button type="button" className="button bg-white text-ink enabled:hover:bg-stage-soft" onClick={() => input.current?.click()}>
+              <button
+                type="button"
+                className="button bg-white text-ink enabled:hover:bg-stage-soft"
+                onClick={() => input.current?.click()}
+              >
                 {t.inspect.choose}
               </button>
             </div>
@@ -227,18 +231,32 @@ function Stage({ file, step, message, onChoose, onClear, onStart, onCancel }: St
             <Progress step={step} onCancel={onCancel} />
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" className="button bg-white text-ink enabled:hover:bg-stage-soft max-sm:w-full" onClick={onStart}>
+              <button
+                type="button"
+                className="button bg-white text-ink enabled:hover:bg-stage-soft max-sm:w-full"
+                onClick={onStart}
+              >
                 {message ? t.inspect.again : t.inspect.run}
               </button>
-              <button type="button" className="button border border-stage-line text-white enabled:hover:border-white" onClick={() => input.current?.click()}>
+              <button
+                type="button"
+                className="button border border-stage-line text-white enabled:hover:border-white"
+                onClick={() => input.current?.click()}
+              >
                 <RefreshCw aria-hidden className="size-4.5" />
                 {t.inspect.replace}
               </button>
-              <button type="button" className="button border border-stage-line text-white enabled:hover:border-white" onClick={onClear}>
+              <button
+                type="button"
+                className="button border border-stage-line text-white enabled:hover:border-white"
+                onClick={onClear}
+              >
                 <X aria-hidden className="size-4.5" />
                 {t.inspect.remove}
               </button>
-              <p className="min-w-0 flex-1 basis-32 truncate text-right text-sm text-stage-soft max-sm:hidden">{file.name}</p>
+              <p className="min-w-0 flex-1 basis-32 truncate text-right text-sm text-stage-soft max-sm:hidden">
+                {file.name}
+              </p>
             </div>
           )}
         </div>
@@ -273,7 +291,11 @@ function Progress({ step, onCancel }: { step: RunStep; onCancel: () => void }) {
           <p className="mt-0.5 text-sm text-stage-soft">{note}</p>
         )}
       </div>
-      <button type="button" className="button border border-stage-line text-white enabled:hover:border-white" onClick={onCancel}>
+      <button
+        type="button"
+        className="button border border-stage-line text-white enabled:hover:border-white"
+        onClick={onCancel}
+      >
         {t.inspect.cancel}
       </button>
     </div>

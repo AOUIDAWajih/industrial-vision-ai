@@ -121,7 +121,8 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
 - ✅ Faults found while writing these tests and fixed: links placed inside an element declared as an
   image, invisible file fields exposed to screen readers without a name, and the router's raw error
   screen when the site is updated behind an open tab.
-- ✅ Linters: ruff (backend, ML), oxlint and the TypeScript compiler (frontend). All in CI.
+- ✅ Linting and formatting: ruff (backend, ML), oxlint, Prettier and the TypeScript compiler
+  (frontend). All in CI.
 
 ## Phase 9 - Deployment and CI/CD 🚧
 
@@ -132,6 +133,8 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
 - ✅ Web app deployed on Vercel, updated at each push.
 - ✅ Render service created and configured, except its two secrets.
 - ✅ CI job that deploys the API once every test has passed ([deployment.md](deployment.md)).
+- ✅ Production image started against a PostgreSQL server that requires TLS, with a database address
+  in the exact form given by Neon; a malformed address does not reach the logs.
 - ⏳ Secrets `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` in Render, `RENDER_DEPLOY_HOOK` in GitHub:
   only the owner of the accounts can enter them.
 - ⏳ Checks on the public address: end-to-end tests, request limits against forged addresses, images

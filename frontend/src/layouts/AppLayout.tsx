@@ -16,7 +16,11 @@ export function AppLayout() {
     { to: '/model', label: t.nav.model, icon: Cpu },
   ]
   // On a phone, the main action sits in the middle, under the thumb.
-  const tabs = [...links.slice(0, 2), { to: '/inspect', label: t.nav.inspectShort, icon: ScanSearch }, ...links.slice(2)]
+  const tabs = [
+    ...links.slice(0, 2),
+    { to: '/inspect', label: t.nav.inspectShort, icon: ScanSearch },
+    ...links.slice(2),
+  ]
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -90,7 +94,9 @@ export function AppLayout() {
                 end={to === '/'}
                 className="flex h-16 flex-col items-center justify-center gap-1 px-0.5 text-center text-xs font-medium text-soft aria-[current=page]:font-semibold aria-[current=page]:text-blue"
               >
-                <span className={`grid h-7 w-11 place-items-center rounded-sm ${to === '/inspect' ? 'bg-blue text-white' : ''}`}>
+                <span
+                  className={`grid h-7 w-11 place-items-center rounded-sm ${to === '/inspect' ? 'bg-blue text-white' : ''}`}
+                >
                   <Icon aria-hidden className="size-5.5" />
                 </span>
                 <span className="leading-none">{label}</span>

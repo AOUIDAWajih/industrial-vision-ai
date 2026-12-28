@@ -101,9 +101,7 @@ function Results({ model }: { model: ModelInfo }) {
   if (!test) return <p className="mt-4">{t.model.unavailable}</p>
 
   const note = (count: number, total: number) =>
-    count === 0
-      ? t.model.upTo(format.percent(upperBoundForZero(total)))
-      : t.model.share(format.percent(count / total))
+    count === 0 ? t.model.upTo(format.percent(upperBoundForZero(total))) : t.model.share(format.percent(count / total))
 
   const outcomes = [
     { label: t.model.missed, count: test.defects_accepted, total: test.defective_images },
@@ -125,7 +123,9 @@ function Results({ model }: { model: ModelInfo }) {
       <dl className="mt-5 divide-y divide-line border-y border-line-strong">
         {outcomes.map(({ label, count, total }) => (
           <div key={label} className="grid gap-x-8 gap-y-1 py-4 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline">
-            <dd className="font-display text-3xl font-semibold tabular-nums sm:order-first">{t.model.outOf(count, total)}</dd>
+            <dd className="font-display text-3xl font-semibold tabular-nums sm:order-first">
+              {t.model.outOf(count, total)}
+            </dd>
             <dt className="max-sm:order-first">
               <span className="text-lg font-semibold">{label}</span>
               <span className="block text-soft">{note(count, total)}</span>

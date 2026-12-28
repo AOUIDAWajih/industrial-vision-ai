@@ -17,5 +17,4 @@ export function parseNumber(text: string, highest: number, whole = false): numbe
   return value > 0 && value <= highest && (!whole || Number.isInteger(value)) ? value : Number.NaN
 }
 
-export const parseRule = (rule: RuleName, text: string) =>
-  parseNumber(text, HIGHEST[rule], rule === 'max_region_count')
+export const parseRule = (rule: RuleName, text: string) => parseNumber(text, HIGHEST[rule], rule === 'max_region_count')

@@ -17,7 +17,10 @@ export function ServerBanner() {
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
             {state === 'waking' ? (
               <p className="flex items-start gap-2">
-                <LoaderCircle aria-hidden className="mt-0.5 size-5 shrink-0 animate-spin text-blue motion-reduce:animate-none" />
+                <LoaderCircle
+                  aria-hidden
+                  className="mt-0.5 size-5 shrink-0 animate-spin text-blue motion-reduce:animate-none"
+                />
                 {t.server.waking}
               </p>
             ) : (
@@ -26,7 +29,11 @@ export function ServerBanner() {
                   <Unplug aria-hidden className="mt-0.5 size-5 shrink-0 text-blue" />
                   {t.server.unreachable}
                 </p>
-                <button type="button" className="link" onClick={() => void queryClient.refetchQueries({ type: 'active' })}>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => void queryClient.refetchQueries({ type: 'active' })}
+                >
                   {t.server.retry}
                 </button>
               </>

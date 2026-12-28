@@ -25,8 +25,7 @@ export const useHistory = (filters: api.HistoryFilters) =>
 export const useLatest = (enabled: boolean) =>
   useQuery({
     queryKey: [...keys.inspections, 'latest'],
-    queryFn: ({ signal }) =>
-      api.listInspections({ statuses: [], search: '', from: '', to: '', page: 1 }, signal, 6),
+    queryFn: ({ signal }) => api.listInspections({ statuses: [], search: '', from: '', to: '', page: 1 }, signal, 6),
     enabled,
   })
 
