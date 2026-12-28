@@ -8,3 +8,4 @@ sqlalchemy==2.1.10
 alembic==1.20.1
 psycopg[binary]==3.3.11
 reportlab==5.2.0
+vercel-blob==0.6.6

@@ -88,18 +88,12 @@ def create_inspection(
         ],
     )
     try:
-        for name, content in views.items():
-            storage.save(inspection.id, name, content)
+        if views:
+            storage.save(inspection.id, views)
         session.add(inspection)
         session.commit()
-    except OSError as error:
-        storage.delete(inspection.id)
-        logger.exception("Could not store the images of an inspection")
-        raise ApiError(
-            503, "STORAGE_UNAVAILABLE", "The images could not be saved. Please try again."
-        ) from error
     except Exception:
-        storage.delete(inspection.id)
+        storage.delete([inspection.id])
         raise
     session.refresh(inspection)
     logger.info(
@@ -159,9 +153,8 @@ def purge_expired(session: Session, storage: ImageStorage, retention_days: int) 
         session, datetime.now(UTC) - timedelta(days=retention_days)
     )
     session.commit()
-    for inspection_id in expired:
-        storage.delete(inspection_id)
     if expired:
+        storage.delete(expired)
         logger.info("Deleted %d inspections older than %d days", len(expired), retention_days)
     return len(expired)
 

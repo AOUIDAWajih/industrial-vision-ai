@@ -56,7 +56,7 @@ const errors = {
   MODEL_UNAVAILABLE: 'The model is not loaded on the server, so no photo can be analysed for now.',
   DATABASE_UNAVAILABLE: 'The database does not answer. Try again in a moment.',
   STORAGE_UNAVAILABLE: 'The photo could not be saved. Try again in a moment.',
-  TOO_MANY_REQUESTS: 'Too many photos in a short time. Wait a minute, then try again.',
+  TOO_MANY_REQUESTS: 'This demo limits the number of photos, and the limit is reached. Try again later.',
   NOT_FOUND: 'This item does not exist in this browser’s workspace.',
   FILE_TOO_LARGE: 'This file is larger than 10 MB. Choose a lighter photo.',
   UNSUPPORTED_FILE_TYPE: 'Only JPEG and PNG photos can be analysed.',

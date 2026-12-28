@@ -43,8 +43,8 @@ services:
     volumes:
       - ./backend:/app
       - ./ml/anomaly:/ml/anomaly:ro
-      # Exported model (gitignored): see the README to produce it.
-      - ./ml/models/patchcore-resnet18-10pct:/models/current:ro
+      # The image contains the published model. To try one exported by the ml/ scripts instead:
+      # - ./ml/models/<name>:/models/current:ro
       - image-data:/data/images
     healthcheck:
       test:

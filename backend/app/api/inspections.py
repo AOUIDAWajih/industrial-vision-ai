@@ -52,7 +52,7 @@ def _load(session: SessionDep, key: str, inspection_id: UUID) -> Inspection:
     "",
     status_code=201,
     summary="Analyse a photo",
-    responses={code: {"model": ErrorResponse} for code in (413, 415, 422, 503)},
+    responses={code: {"model": ErrorResponse} for code in (413, 415, 422, 429, 503)},
 )
 def create(
     request: Request,
@@ -137,7 +137,7 @@ def delete(
     """Deletes the result and its images permanently."""
     session.delete(_load(session, key, inspection_id))
     session.commit()
-    storage.delete(inspection_id)
+    storage.delete([inspection_id])
 
 
 @router.get(

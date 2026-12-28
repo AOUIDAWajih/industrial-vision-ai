@@ -503,6 +503,6 @@ under a 0.1 CPU quota, more threads only add throttling. Request times and memor
 Photos larger than 1600 px are reduced before the pipeline. The published figures come from 700 px
 images, which are not affected; no metric was measured on larger photos.
 
-Remaining, in phase 9: deliver the model artifact (41 MB, gitignored like all fitted models) to
-the host without committing it, and measure on the real host. A private Hugging Face repository
-exists for the artifact; the weight files are not uploaded there yet.
+The artifact (41 MB, not committed) is published as the GitHub release
+[`model-v1`](https://github.com/AOUIDAWajih/industrial-vision-ai/releases/tag/model-v1), under the
+licence of the dataset. The API image downloads it at build time and checks its SHA-256.

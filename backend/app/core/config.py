@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 LOCAL_DATABASE_URL = "postgresql+psycopg://iva:local-dev-only@localhost:5433/iva"
@@ -24,13 +24,21 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     database_url: str = LOCAL_DATABASE_URL
+    # Images go to this folder, or to a private Vercel Blob store when its token is given.
     storage_dir: Path = Path("/data/images")
+    blob_read_write_token: SecretStr | None = None
     model_dir: Path = Path("/models/current")
 
     max_upload_mb: int = Field(default=10, ge=1)
     max_image_megapixels: int = Field(default=20, ge=1)
     # One analysis runs at a time; others wait this long before being told to retry.
     analysis_queue_seconds: float = Field(default=30, ge=0)
+    # Limits of a public demonstration, 0 for none.
+    analyses_per_client_hourly: int = Field(default=0, ge=0)
+    analyses_total_daily: int = Field(default=0, ge=0)
+    # Header where the host's proxy writes the visitor's address. Only name one that visitors
+    # cannot forge; without it, the limit applies to the address that opened the connection.
+    client_ip_header: str = ""
     # Inspections and their images are deleted after this delay. 0 keeps them forever.
     retention_days: int = Field(default=30, ge=0)
 

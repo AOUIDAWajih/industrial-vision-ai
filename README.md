@@ -77,15 +77,17 @@ docker compose up --build
 | API | http://localhost:8100 |
 | API docs (Swagger) | http://localhost:8100/docs |
 
-The model is not in the repository, because its licence is non-commercial and it weighs 41 MB.
-Without it, the API starts but refuses new analyses (`503 MODEL_UNAVAILABLE`). To produce it,
-prepare the [dataset](#dataset), then fit and export (bash):
+The model is not in the repository, because its licence is non-commercial and it weighs 41 MB. The
+backend image downloads it from the
+[`model-v1`](https://github.com/AOUIDAWajih/industrial-vision-ai/releases/tag/model-v1) release and
+checks its SHA-256. To rebuild it yourself, prepare the [dataset](#dataset), then fit and export:
 
 ```bash
 docker compose run --rm ml python scripts/fit.py --config patchcore-resnet18
 docker compose run --rm ml python scripts/export_onnx.py --candidate patchcore-resnet18-10pct
-docker compose restart backend
 ```
+
+The result goes to `ml/models/`; a commented line of `docker-compose.yml` makes the API use it.
 
 Both services hot-reload on file changes. After changing `frontend/package.json` or
 `backend/requirements*.txt`, rebuild and refresh the dependency volume:

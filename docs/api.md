@@ -89,6 +89,7 @@ One format everywhere: `{"error": {"code": "FILE_TOO_LARGE", "message": "..."}}`
 | 413 | `FILE_TOO_LARGE` |
 | 415 | `UNSUPPORTED_FILE_TYPE` |
 | 422 | `INVALID_REQUEST`, `EMPTY_FILE`, `CORRUPTED_IMAGE`, `TOO_MANY_PIXELS`, `TRANSPARENT_IMAGE`, `UNSUPPORTED_BIT_DEPTH`, `REFERENCE_UNSUPPORTED`, `REFERENCE_NOT_CONFORMING` |
+| 429 | `TOO_MANY_REQUESTS` (with `Retry-After`) |
 | 503 | `BUSY` (with `Retry-After`), `MODEL_UNAVAILABLE`, `DATABASE_UNAVAILABLE`, `STORAGE_UNAVAILABLE` |
 | 500 | `INTERNAL_ERROR` |
 
@@ -98,13 +99,18 @@ One format everywhere: `{"error": {"code": "FILE_TOO_LARGE", "message": "..."}}`
 server has 0.1 CPU and 512 MB; the others wait up to 30 seconds, then receive `503 BUSY`. Without
 a model, the API still starts and serves the history; only new analyses are refused.
 
+The public demonstration also limits the analyses and calibrations, per visitor and in total
+(`ANALYSES_PER_CLIENT_HOURLY`, `ANALYSES_TOTAL_DAILY`, 0 = no limit). A refused photo is not even
+received. The visitor is identified by the address that the host's proxy writes in
+`CLIENT_IP_HEADER`; the counters are in memory and restart with the server.
+
 Measured on the production image, on the development computer with the limits of the target host
 (0.1 CPU, 512 MB). Two to eight requests per line, so these are orders of magnitude; the real
 host is measured at deployment.
 
 | Operation | Time at 0.1 CPU |
 |---|---:|
-| Start until `/ready` | 53-72 s |
+| Start until `/ready` | 30 s |
 | Analysis of a 700 px photo, complete request | 7.7-9.3 s |
 | Analysis of a 20-megapixel JPEG | 12-18 s |
 | Analysis of a 20-megapixel PNG with an alpha channel (heaviest file tried) | 26-35 s |
@@ -124,3 +130,7 @@ These measurements found three faults, now fixed and covered by tests or by the 
    same 32 uploads killed the server in the first round.
 3. A request kept its database connection while its background purge waited for another one, which
    blocked the API for 30 seconds under simultaneous uploads.
+
+The start first took 53 to 72 s. Two causes, both removed: the official Python image ships its
+standard library without bytecode, so Python recompiled it at each start, and the migrations ran in
+a second process that imported the same libraries again.

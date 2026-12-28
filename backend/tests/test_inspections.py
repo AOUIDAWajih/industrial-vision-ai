@@ -277,13 +277,14 @@ def test_storage_failure_saves_nothing(client, monkeypatch):
     def full_disk(*_):
         raise OSError("No space left on device: /data/images/secret-path")
 
-    monkeypatch.setattr(client.app.state.storage, "save", full_disk)
+    monkeypatch.setattr("pathlib.Path.write_bytes", full_disk)
     response = analyse(client)
 
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "STORAGE_UNAVAILABLE"
     assert "secret-path" not in response.text
     assert client.get(URL).json()["total"] == 0
+    assert list(client.app.state.storage.root.iterdir()) == []
 
 
 def test_database_failure_removes_the_images(client, monkeypatch):

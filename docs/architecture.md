@@ -14,7 +14,7 @@ flowchart LR
     INF --> CV[CV post-processing<br/>gate, regions, measurements]
     CV --> QR[Quality rules]
     API --> DB[(PostgreSQL)]
-    API --> OS[(Image storage<br/>local folder; object storage planned)]
+    API --> OS[(Image storage<br/>local folder, or Vercel Blob when deployed)]
     API --> PDF[PDF report, on demand]
 
     subgraph Offline [ml/ - offline, not deployed]
@@ -121,11 +121,12 @@ The compose project is named `industrial-vision-ai`.
 
 * Local development and CI use PostgreSQL 17 in Docker; the tests build their database with the
   Alembic migrations.
-* Images are files behind a small storage class (save, load, delete), in a Docker volume for now.
-  The object storage adapter will be written once the provider is chosen.
-* Cloud database and object storage are not chosen yet (open). The existing Supabase
-  account has reached its free active-project limit, so alternatives (e.g. Neon +
-  Cloudflare R2) will be compared at deployment time.
+* Images are behind a small storage class (save, load, delete) with two implementations: a local
+  folder, and a private Vercel Blob store for the deployed API, whose own disk is erased at each
+  restart. The presence of `BLOB_READ_WRITE_TOKEN` selects the second one.
+* **Database: Neon. Images: Vercel Blob.** Both are free without a payment card, which excluded
+  Cloudflare R2; the Supabase account had no free project left. The Blob free plan counts writes,
+  so the four images of an inspection are saved as one archive.
 * **Backend hosting: free tier (Render Free: 0.1 CPU, 512 MB, sleeps after 15 minutes
   without traffic), chosen by the user in phase 3** from measured figures: the selected
   model fits in memory and analyses an image in about 5 to 7 s at 0.1 CPU (about 0.7 s at

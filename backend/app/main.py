@@ -15,11 +15,12 @@ from app.api.statistics import router as statistics_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.core.rate_limit import RateLimitMiddleware
 from app.core.upload_limit import UploadLimitMiddleware
 from app.db.session import make_engine
 from app.services.inspections import purge_expired
 from app.services.inspector import load_inspector
-from app.services.storage import LocalImageStorage
+from app.services.storage import make_storage
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     engine = make_engine(settings.database_url)
     app.state.sessions = sessionmaker(engine, expire_on_commit=False)
-    app.state.storage = LocalImageStorage(settings.storage_dir)
+    app.state.storage = make_storage(settings)
     app.state.inspector = load_inspector(settings.model_dir)
     try:
         with app.state.sessions() as session:
@@ -57,6 +58,12 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     # The last middleware added is the outermost: refusals also carry CORS headers.
     app.add_middleware(UploadLimitMiddleware, max_upload_mb=settings.max_upload_mb)
+    app.add_middleware(
+        RateLimitMiddleware,
+        per_client_hourly=settings.analyses_per_client_hourly,
+        total_daily=settings.analyses_total_daily,
+        client_ip_header=settings.client_ip_header,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

@@ -43,7 +43,7 @@ def get_calibration(key: WorkspaceKeyDep, session: SessionDep) -> CalibrationOut
     tags=["settings"],
     status_code=201,
     summary="Calibrate with a reference part",
-    responses={code: {"model": ErrorResponse} for code in (413, 415, 422, 503)},
+    responses={code: {"model": ErrorResponse} for code in (413, 415, 422, 429, 503)},
 )
 def post_calibration(
     file: Annotated[UploadFile, File(description="Photo of a defect-free part")],

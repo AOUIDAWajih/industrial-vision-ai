@@ -79,7 +79,7 @@ export const fr = withFrenchSpaces<Messages>({
     MODEL_UNAVAILABLE: 'Le modèle n’est pas chargé sur le serveur : aucune photo ne peut être analysée pour le moment.',
     DATABASE_UNAVAILABLE: 'La base de données ne répond pas. Réessayez dans un instant.',
     STORAGE_UNAVAILABLE: 'La photo n’a pas pu être enregistrée. Réessayez dans un instant.',
-    TOO_MANY_REQUESTS: 'Trop de photos en peu de temps. Attendez une minute, puis réessayez.',
+    TOO_MANY_REQUESTS: 'Cette démonstration limite le nombre de photos, et la limite est atteinte. Réessayez plus tard.',
     NOT_FOUND: 'Cet élément n’existe pas dans l’espace de ce navigateur.',
     FILE_TOO_LARGE: 'Ce fichier dépasse 10 Mo. Choisissez une photo plus légère.',
     UNSUPPORTED_FILE_TYPE: 'Seules les photos JPEG et PNG peuvent être analysées.',

@@ -21,7 +21,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     MALLOC_MMAP_THRESHOLD_=1048576
 WORKDIR /app
 RUN useradd --create-home --uid 1000 appuser \
-    && mkdir -p /data/images && chown appuser /data/images
+    && mkdir -p /models/current /data/images && chown appuser /data/images
+# The trained model, published with its own licence (CC BY-NC-SA 4.0): ml/models/README.md.
+ADD --chmod=644 --checksum=sha256:1764b92cb9e80fed66a040034f9eb789c7acdfc7ba2f50b41b94ef3ea4dcaab6 \
+    https://github.com/AOUIDAWajih/industrial-vision-ai/releases/download/model-v1/embedder.onnx /models/current/
+ADD --chmod=644 --checksum=sha256:ed0f8a30a5b24feed63037a64f4ddb8bd8a291b9b14362844a07f4fa9dde3bee \
+    https://github.com/AOUIDAWajih/industrial-vision-ai/releases/download/model-v1/model.npz /models/current/
+ADD --chmod=644 --checksum=sha256:4e65c850059649072d4847ca245764189aa5b0fae6717c35d7536451d44bcb22 \
+    https://github.com/AOUIDAWajih/industrial-vision-ai/releases/download/model-v1/manifest.json /models/current/
 COPY ml/requirements-infer.txt /ml/
 COPY backend/requirements.txt ./
 RUN pip install --root-user-action=ignore -r requirements.txt
@@ -36,13 +43,16 @@ USER appuser
 EXPOSE 8000
 CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app --reload-dir /ml/anomaly"]
 
-# ---- prod: runtime dependencies only. The model is not in the image: mount or fetch it. ---
+# ---- prod: runtime dependencies only ----------------------------------------
 FROM base AS prod
 COPY ml/anomaly /ml/anomaly
 COPY backend/alembic.ini ./
 COPY backend/migrations ./migrations
 COPY backend/app ./app
+COPY backend/serve.py ./
+# The official image ships the standard library without its bytecode, and the container cannot
+# write it: without this step, Python recompiles all of it at each cold start.
+RUN python -m compileall -q -j 0 /usr/local/lib/python3.12 /app /ml
 USER appuser
 EXPOSE 8000
-# Most hosts inject PORT; default to 8000 locally. One worker: each one loads the model.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
+CMD ["python", "serve.py"]
