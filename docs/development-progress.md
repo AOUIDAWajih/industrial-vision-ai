@@ -136,7 +136,7 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
   started on demand from GitHub.
 - ✅ Request limits checked against forged addresses; images identical after a restart; workspaces
   private; deletion effective.
-- ✅ Real host measured ([api.md](api.md)): wake-up 22 s, analysis 4.4-5.4 s, PDF about 1 s.
+- ✅ Real host measured ([api.md](api.md)): wake-up 22 s, analysis 4.4-9.4 s, PDF about 1 s.
 - ✅ Start of the production image reduced from 53-72 s to 30 s at an emulated 0.1 CPU.
 
 ---

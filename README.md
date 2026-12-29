@@ -205,8 +205,8 @@ images. The mean overlap with the annotated masks (IoU) is 0.77 for upside-down 
 0.41 to 0.52 for the other defects.
 
 CPU cost of that pipeline without PyTorch (1 thread, 512 MB limit): about 220 MB of RAM;
-0.25 s per image at 1 CPU, 0.6 s at 0.5 CPU, 6.7-6.9 s at 0.1 CPU. The host of the demo is faster than
-this last figure: 2.2 to 2.5 s per sample image ([docs/api.md](docs/api.md)).
+0.25 s per image at 1 CPU, 0.6 s at 0.5 CPU, 6.7-6.9 s at 0.1 CPU. On the host of the demo, 2.1 to
+6.2 s per sample image ([docs/api.md](docs/api.md)).
 
 ## Known limitations
 

@@ -105,18 +105,18 @@ received. The visitor is identified by the address that the host's proxy writes 
 `CLIENT_IP_HEADER`; the counters are in memory and restart with the server.
 
 Measured on the public API (Render Free, Frankfurt) on 2026-12-29 from a home connection, and before
-that on the production image with 0.1 CPU and 512 MB on the development computer. One to eight
-requests per figure, so these are orders of magnitude. The metrics of the host show a limit of
+that on the production image with 0.1 CPU and 512 MB on the development computer. One to ten
+requests per figure, so these are orders of magnitude; the free host is not constant. The metrics of the host show a limit of
 0.15 CPU.
 
 | Operation | Public API | Emulated, 0.1 CPU |
 |---|---:|---:|
 | Wake-up after 15 idle minutes, until `/ready` answers | 22 s | 30 s |
-| Analysis of a 700 px photo, complete request | 4.4-5.4 s | 7.7-9.3 s |
-| - of which the pipeline (`analysis_ms`) | 2.2-2.5 s | |
+| Analysis of a 700 px photo, complete request | 4.4-9.4 s, median 5.2 s | 7.7-9.3 s |
+| - of which the pipeline (`analysis_ms`) | 2.1-6.2 s | |
 | Analysis of a 20-megapixel JPEG | 7.2-9.7 s | 12-18 s |
 | Analysis of a 20-megapixel PNG with an alpha channel | not measured | 26-35 s |
-| PDF report, 700 px photo | 0.9-1.2 s | 1.9-3.0 s |
+| PDF report, 700 px photo | 0.8-1.2 s | 1.9-3.0 s |
 | `/health` during an analysis | not measured | 0.05 s |
 
 Also checked on the public API:
