@@ -106,7 +106,8 @@ received. The visitor is identified by the address that the host's proxy writes 
 
 Measured on the public API (Render Free, Frankfurt) on 2026-12-29 from a home connection, and before
 that on the production image with 0.1 CPU and 512 MB on the development computer. One to eight
-requests per figure, so these are orders of magnitude.
+requests per figure, so these are orders of magnitude. The metrics of the host show a limit of
+0.15 CPU.
 
 | Operation | Public API | Emulated, 0.1 CPU |
 |---|---:|---:|
