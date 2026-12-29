@@ -347,8 +347,8 @@ printed (selected model: p50 4.9-7.0 s at 0.1 CPU, 0.69-0.74 s at 0.5 CPU, 0.28-
 * The nearest-neighbour search dominates the cost (1 024 patches × 20 480 bank entries ×
   384 dimensions ≈ 8 × 10⁹ multiply-adds per image), hence the gap with the 1 % bank.
   At 0.1 CPU, latency grows faster than the CPU share shrinks (quota throttling).
-* Docker CPU quotas on this PC only emulate a host: real latency will be measured on the
-  deployed service. The API will add image decoding, map rendering and HTTP overhead.
+* Docker CPU quotas on this PC only emulate a host. The deployed service turned out to be faster:
+  see the measurements of the public API in [api.md](api.md).
 
 **Hosting decision (user, 2026-12-28).** Presented with these figures, the user chose
 the free hosting tier (Render Free: 0.1 CPU, 512 MB, sleeps after 15 minutes without

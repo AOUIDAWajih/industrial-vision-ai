@@ -90,7 +90,7 @@ export const en = {
   errors: errors as Record<string, string> & typeof errors,
 
   server: {
-    waking: 'The server is starting. It sleeps when nobody uses it, and needs a minute or two to wake up.',
+    waking: 'The server is starting. It sleeps when nobody uses it, and may need up to a minute to wake up.',
     unreachable: 'The server does not answer.',
     retry: 'Try again',
   },
@@ -164,7 +164,7 @@ export const en = {
       queued: 'Another part is being analysed',
       queuedNote: 'Yours is next. No need to do anything.',
       analysing: 'Analysing the part',
-      analysingNote: 'About ten seconds on this small free server.',
+      analysingNote: 'Five to ten seconds on this small free server.',
       elapsed: (seconds: number) => `${seconds} s`,
     },
     cancel: 'Cancel',

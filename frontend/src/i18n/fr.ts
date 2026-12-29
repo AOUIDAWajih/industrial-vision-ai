@@ -97,7 +97,7 @@ export const fr = withFrenchSpaces<Messages>({
   },
 
   server: {
-    waking: 'Le serveur démarre. Il s’endort quand personne ne l’utilise et met une à deux minutes à se réveiller.',
+    waking: 'Le serveur démarre. Il s’endort quand personne ne l’utilise et peut mettre jusqu’à une minute à se réveiller.',
     unreachable: 'Le serveur ne répond pas.',
     retry: 'Réessayer',
   },
@@ -171,7 +171,7 @@ export const fr = withFrenchSpaces<Messages>({
       queued: 'Une autre pièce est en cours d’analyse',
       queuedNote: 'La vôtre est la suivante. Vous n’avez rien à faire.',
       analysing: 'Analyse de la pièce',
-      analysingNote: 'Une dizaine de secondes sur ce petit serveur gratuit.',
+      analysingNote: 'Cinq à dix secondes sur ce petit serveur gratuit.',
       elapsed: (seconds) => `${seconds} s`,
     },
     cancel: 'Annuler',

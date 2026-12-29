@@ -104,24 +104,34 @@ The public demonstration also limits the analyses and calibrations, per visitor 
 received. The visitor is identified by the address that the host's proxy writes in
 `CLIENT_IP_HEADER`; the counters are in memory and restart with the server.
 
-Measured on the production image, on the development computer with the limits of the target host
-(0.1 CPU, 512 MB). Two to eight requests per line, so these are orders of magnitude; the real
-host is measured at deployment.
+Measured on the public API (Render Free, Frankfurt) on 2026-12-29 from a home connection, and before
+that on the production image with 0.1 CPU and 512 MB on the development computer. One to eight
+requests per figure, so these are orders of magnitude.
 
-| Operation | Time at 0.1 CPU |
-|---|---:|
-| Start until `/ready` | 30 s |
-| Analysis of a 700 px photo, complete request | 7.7-9.3 s |
-| Analysis of a 20-megapixel JPEG | 12-18 s |
-| Analysis of a 20-megapixel PNG with an alpha channel (heaviest file tried) | 26-35 s |
-| PDF report, 700 px photo | 1.9-3.0 s |
-| `/health` during an analysis | 0.05 s |
+| Operation | Public API | Emulated, 0.1 CPU |
+|---|---:|---:|
+| Wake-up after 15 idle minutes, until `/ready` answers | 22 s | 30 s |
+| Analysis of a 700 px photo, complete request | 4.4-5.4 s | 7.7-9.3 s |
+| - of which the pipeline (`analysis_ms`) | 2.2-2.5 s | |
+| Analysis of a 20-megapixel JPEG | 7.2-9.7 s | 12-18 s |
+| Analysis of a 20-megapixel PNG with an alpha channel | not measured | 26-35 s |
+| PDF report, 700 px photo | 0.9-1.2 s | 1.9-3.0 s |
+| `/health` during an analysis | not measured | 0.05 s |
 
-Memory: 200 to 250 MB in normal use, 386 MB at most for one request (the heaviest file above).
-Under 32 uploads sent eight at a time (at 1 CPU), the peak was 447 MB, every request succeeded and
-the process stayed at 177 MB afterwards.
+Also checked on the public API:
 
-These measurements found three faults, now fixed and covered by tests or by the image settings:
+* the limit of 30 analyses per hour holds when `X-Forwarded-For`, `X-Real-IP` or `True-Client-IP` are
+  forged, a request with a forged `CF-Connecting-IP` is refused by the host's proxy, and a visitor on
+  another network is counted apart;
+* after a new deployment, the images of an earlier inspection are identical, byte for byte;
+* another browser receives 404 for an inspection and its images; deleting removes both.
+
+The host reports 150 to 200 MB of memory, one figure per minute, so short peaks do not show. On the
+development computer: 200 to 250 MB in normal use, 386 MB at most for one request (the 20-megapixel
+PNG above). Under 32 uploads sent eight at a time (at 1 CPU), the peak was 447 MB, every request
+succeeded and the process stayed at 177 MB afterwards.
+
+The measurements on the development computer found three faults, now fixed and covered by tests or by the image settings:
 
 1. A 20-megapixel photo exceeded 512 MB and the server was killed: Pillow uses 4 bytes per pixel
    and the decoding kept several full-size copies. Photos are now reduced while being decoded.

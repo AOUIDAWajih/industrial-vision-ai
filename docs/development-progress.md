@@ -124,21 +124,20 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
 - ✅ Linting and formatting: ruff (backend, ML), oxlint, Prettier and the TypeScript compiler
   (frontend). All in CI.
 
-## Phase 9 - Deployment and CI/CD 🚧
+## Phase 9 - Deployment and CI/CD ✅
 
+- ✅ Public site https://industrial-vision-ai.vercel.app, API on Render, database on Neon, images in a
+  private Vercel Blob store. Nothing runs on a personal computer.
 - ✅ Model published as a GitHub release, under the licence of the dataset; the image checks its
   SHA-256.
-- ✅ Image storage in a private Vercel Blob store, request limits per visitor and per day.
-- ✅ Start of the production image reduced from 53-72 s to 30 s at 0.1 CPU.
-- ✅ Web app deployed on Vercel, updated at each push.
-- ✅ Render service created and configured, except its two secrets.
-- ✅ CI job that deploys the API once every test has passed ([deployment.md](deployment.md)).
-- ✅ Production image started against a PostgreSQL server that requires TLS, with a database address
-  in the exact form given by Neon; a malformed address does not reach the logs.
-- ⏳ Secrets `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` in Render, `RENDER_DEPLOY_HOOK` in GitHub:
-  only the owner of the accounts can enter them.
-- ⏳ Checks on the public address: end-to-end tests, request limits against forged addresses, images
-  kept after a restart, wake-up time and speed of the real host.
+- ✅ Continuous deployment: CI deploys the API once every test has passed, without interruption of the
+  service ([deployment.md](deployment.md)); Vercel deploys the web app.
+- ✅ Public site checked in a real browser, from two networks: 3 / 3 end-to-end tests. They can be
+  started on demand from GitHub.
+- ✅ Request limits checked against forged addresses; images identical after a restart; workspaces
+  private; deletion effective.
+- ✅ Real host measured ([api.md](api.md)): wake-up 22 s, analysis 4.4-5.4 s, PDF about 1 s.
+- ✅ Start of the production image reduced from 53-72 s to 30 s at an emulated 0.1 CPU.
 
 ---
 
@@ -196,15 +195,9 @@ Status legend: ✅ done and verified · 🚧 in progress · ⏳ not started
 - The public API does not run yet: its first deployment stopped, as intended, because no database
   is configured.
 
-**Next session**, in this order:
+### 2026-12-29 - End of phase 9
 
-1. The account owner enters the secrets (steps 1, 2, 3 and 5 of [deployment.md](deployment.md)) and
-   chooses *Save, rebuild, and deploy* in Render.
-2. Check that the deployed commit is the latest one, and that `/ready` answers.
-3. Run the `@smoke` tests on the public site.
-4. Send forged `CF-Connecting-IP` and `X-Forwarded-For` headers and check that the limit per visitor
-   still counts correctly.
-5. Restart the API and check that the images of an earlier inspection are still there.
-6. Measure the wake-up, an analysis, a PDF report and the memory. Update [api.md](api.md) and, if
-   needed, the waiting times announced by the interface (`analysingNote`, `waking`).
-7. Add the demo link to the README, replace its status note, and close phase 9.
+- The account owner entered the secrets; the API started at the first attempt.
+- Public site checked and measured. The host is faster than its emulation, so the waiting times
+  announced by the interface were shortened.
+- All the phases of the specification are complete. Ideas for later are in the README.

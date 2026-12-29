@@ -6,9 +6,10 @@ and returns a conformity decision with an explanation and a PDF report.
 
 ![Result of an inspection: the scratch is outlined, measured and explained](docs/images/app-result.webp)
 
-> **Status.** The application is complete and tested; its public deployment is being set up
-> ([progress](docs/development-progress.md)).
->
+**[Try the demo](https://industrial-vision-ai.vercel.app)** · [API](https://industrial-vision-ai-api.onrender.com/docs)
+· sample parts are provided, no account is needed. The free server sleeps when nobody uses it: the
+first inspection may then take about half a minute.
+
 > This is a visual inspection prototype, **not a certified metrology system**. Physical
 > dimensions are only shown when a valid calibration exists, and always as estimates.
 
@@ -204,8 +205,8 @@ images. The mean overlap with the annotated masks (IoU) is 0.77 for upside-down 
 0.41 to 0.52 for the other defects.
 
 CPU cost of that pipeline without PyTorch (1 thread, 512 MB limit): about 220 MB of RAM;
-0.25 s per image at 1 CPU, 0.6 s at 0.5 CPU, 6.7-6.9 s at 0.1 CPU (the free hosting tier
-chosen for the demo).
+0.25 s per image at 1 CPU, 0.6 s at 0.5 CPU, 6.7-6.9 s at 0.1 CPU. The host of the demo is faster than
+this last figure: 2.2 to 2.5 s per sample image ([docs/api.md](docs/api.md)).
 
 ## Known limitations
 
@@ -216,8 +217,8 @@ chosen for the demo).
   ranges from 0.2 to 6.9 times the annotated area. It shows where to look.
 * Anomaly detection localises deviations; it does not name defect types.
 * Measurements in millimetres require a calibration and remain estimates.
-
-* The free hosting is slow: 0.1 CPU, and the API sleeps after 15 minutes without a visitor.
+* The free hosting is slow: five to ten seconds per inspection, and the API sleeps after 15 minutes
+  without a visitor.
 
 ## Deployment
 

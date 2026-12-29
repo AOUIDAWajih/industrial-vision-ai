@@ -1,4 +1,4 @@
-/** The free host stops the API after 15 idle minutes and needs a minute or two to start it again.
+/** The free host stops the API after 15 idle minutes and needs up to a minute to start it again.
  * Every request first goes through `whenReady`, which only calls the API after a long silence, and
  * stops as soon as it answers: polling would keep the server awake and use up its monthly hours. */
 

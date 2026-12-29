@@ -11,7 +11,8 @@ Nothing depends on a personal computer. No service needs a payment card.
 
 ## What a visitor notices
 
-The first visit after a quiet period has to wake the API up. The web app says so, lets the visitor
+The first visit after a quiet period has to wake the API up, which took 22 seconds when measured.
+The web app says so, lets the visitor
 choose a photo meanwhile, and starts the inspection by itself when the server answers. No external
 service pings the API to keep it awake: the free hours are shared by all the services of the
 account, so it would use them up.
@@ -66,3 +67,6 @@ docker compose build e2e
 docker compose run --rm --no-deps -e HOST_RULES= -e BASE_URL=https://your-site.example e2e \
   npx playwright test --grep @smoke --workers 1
 ```
+
+The workflow [check-site.yml](../.github/workflows/check-site.yml) does the same from GitHub, on
+demand: *Actions → Check the public site → Run workflow*.
