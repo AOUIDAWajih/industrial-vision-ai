@@ -1,0 +1,27 @@
+name: Check the public site
+
+# Started by hand: each run makes three real analyses on the free server.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Real inspections on the public site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build e2e
+      - run: >
+          docker compose run --rm --no-deps -e CI=true -e HOST_RULES=
+          -e BASE_URL=https://industrial-vision-ai.vercel.app
+          e2e npx playwright test --grep @smoke --workers 1
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: e2e/test-results
+          retention-days: 7
