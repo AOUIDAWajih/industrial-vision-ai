@@ -131,7 +131,8 @@ development computer: 200 to 250 MB in normal use, 386 MB at most for one reques
 PNG above). Under 32 uploads sent eight at a time (at 1 CPU), the peak was 447 MB, every request
 succeeded and the process stayed at 177 MB afterwards.
 
-The measurements on the development computer found three faults, now fixed and covered by tests or by the image settings:
+The measurements on the development computer found three faults, now fixed and covered by tests or
+by the image settings:
 
 1. A 20-megapixel photo exceeded 512 MB and the server was killed: Pillow uses 4 bytes per pixel
    and the decoding kept several full-size copies. Photos are now reduced while being decoded.

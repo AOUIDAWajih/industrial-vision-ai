@@ -97,7 +97,8 @@ export const fr = withFrenchSpaces<Messages>({
   },
 
   server: {
-    waking: 'Le serveur démarre. Il s’endort quand personne ne l’utilise et peut mettre jusqu’à une minute à se réveiller.',
+    waking:
+      'Le serveur démarre. Il s’endort quand personne ne l’utilise et peut mettre jusqu’à une minute à se réveiller.',
     unreachable: 'Le serveur ne répond pas.',
     retry: 'Réessayer',
   },
